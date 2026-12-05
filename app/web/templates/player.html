@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Play to Clinch — {{ info.name }}{% endblock %}
+{% from "_jhsaa_graphics.html" import career_bars %}
 {% block content %}
 {% if linked_coach %}
 <div class="bl-toolbar"><div class="bl-toolbar-inner"><span class="bl-pill"><i class="fa-solid fa-user-tie" aria-hidden="true"></i> Coaching career</span><a class="bl-pill" style="text-decoration:none;margin-left:auto" href="{{ url_for('coach', coach_id=linked_coach.coach_id, u=u) }}">View coach page →</a></div></div>
@@ -61,7 +62,9 @@
 
   <div class="bl-board-grid">
     <div style="display:flex;flex-direction:column;gap:16px">
-      <div class="bl-panel"><div class="bl-panel-head"><span class="bl-panel-title">Career by season</span></div>
+      {% set _cs = [] %}{% for s in career_table or [] %}{% set _ = _cs.append({'grade': s['class'], 'wins': s.w or 0, 'losses': s.l or 0, 'record': (s.w or 0) ~ '-' ~ (s.l or 0)}) %}{% endfor %}
+      <div class="bl-panel"><div class="bl-panel-head"><span class="bl-panel-title">Career by season</span>
+        {% if _cs|length > 1 %}<span class="bl-panel-meta">{{ career_bars(_cs, w=14, gap=6, h=22) }}</span>{% endif %}</div>
         <div class="bl-tablescroll" style="border:none">
           <div class="bl-table" style="--bl-grid-cols: 64px minmax(130px,1fr) 52px 64px 72px 56px 74px">
             <div class="bl-thead">

@@ -5,7 +5,7 @@
 {% set c = view.coach %}
 {{ jh_header(scope_view.scope, u, 'coaches', c.name,
              (view.seat.label ~ ' · ' ~ view.seat.school if view.seat else view.status) ~ ' · ' ~ view.profile,
-             [('Head coach', view.totals.record or '0-0'), ('Overall', c.overall or '—')]) }}
+             [('Head coach', view.totals.record or '0-0'), ('Overall', c.overall or '—')], entity=true) }}
 
 <div class="jh-shell">
 <div class="jh-crumb">

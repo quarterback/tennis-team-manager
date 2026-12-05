@@ -57,46 +57,39 @@
 <span class="jh-chip c-{{ group|replace(' ','') }}">{{ group }}</span>
 {%- endmacro %}
 
-{# The section header + scope bar. `tab` marks which JHSAA surface is on screen. #}
-{% macro jh_header(scope, u, tab='state', title='JHSAA', sub='', meta=[], classless=false) %}
-<div class="jh-head"><div class="jh-head-inner">
+{# The section header + scope bar. `tab` marks which JHSAA surface is on screen.
+
+   ‼️ THE HEADER IS COMPACT (owner, 2026-12: "the game lacks information density").
+   Measured at 1440×900 before the change, the band ended 360-417px down, so 40-46%
+   of the first screen was title and navigation, and a program page's schedule began
+   at 818px. Now: ONE row for the title, the sport and season pickers and the
+   ratings switch; one row for the class rail; one for the tabs; the sub-rail last.
+   `entity=true` (program, player and coach pages) prints NO title here, because the
+   page's own identity block carries the name as the page's h1 — printing it in both
+   places put the school's name on screen twice. #}
+{% macro jh_header(scope, u, tab='state', title='JHSAA', sub='', meta=[], classless=false, entity=false) %}
+<div class="jh-head{{ ' jh-head--entity' if entity }}" data-g="{{ scope.gender }}" data-u="{{ u }}"><div class="jh-head-inner">
   <div class="jh-titlerow">
-    <div style="min-width:0">
-      {# No eyebrow: it was the association's name on every page and a link home,
-         and the Front page tab two rows down is both. #}
+    {% if not entity %}
+    <div class="jh-titleblock">
       <h1 class="jh-title">{{ title }}</h1>
-      {% if sub %}<p class="jh-sub">{{ sub }}</p>{% endif %}
+      {% if sub %}<p class="jh-sub" title="{{ sub }}">{{ sub }}</p>{% endif %}
     </div>
+    {% else %}
+    <div class="jh-titleblock"></div>
+    {% endif %}
     {# Season, class and sport are the scope bar's (and the masthead's) to say;
        as readouts here they printed each a second time beside the title. #}
     {% set meta = meta|rejectattr('0', 'in', ['Season', 'Class', 'Sport'])|list %}
     {% if meta %}
     <div class="jh-headmeta">
-      {% for m in meta %}<div><span class="k">{{ m[0] }}</span><span class="v">{{ m[1] }}</span></div>{% endfor %}
+      {% for m in meta %}<div><span class="v">{{ m[1] }}</span><span class="k">{{ m[0] }}</span></div>{% endfor %}
     </div>
     {% endif %}
-    {# Scouting data (OVR/potential/stars) is a god-mode view, hidden by default
-       everywhere it appears on this section — this is the one switch for it,
-       so it always sits beside the title rather than being re-added per page. #}
-    <label class="jh-scout-toggle" title="Shows OVR, potential and star ratings, which stay hidden by default">
-      <input type="checkbox" data-jh-scout-checkbox
-             onchange="document.documentElement.setAttribute('data-jh-scout',this.checked?'on':'off');try{localStorage.setItem('jh-scout',this.checked?'on':'off')}catch(e){}">
-      <span>Show ratings</span>
-    </label>
-    <script>document.querySelector('[data-jh-scout-checkbox]').checked = document.documentElement.getAttribute('data-jh-scout') === 'on';</script>
-  </div>
-
-  {# ‼️ THE SCOPE BAR IS STICKY (owner rule 2026-08). Every control here goes to the
-     page you are ON with that one axis changed — `jh_scope_url` (server.py) resolves
-     the current endpoint and swaps the axis, falling back only where "stay here" has
-     no meaning (a pid belongs to one gender; a league name belongs to one class).
-     These used to be hardcoded to `jhsaa_page`, so any switch dumped you back on the
-     state hub and you re-walked the section to get where you already were. #}
-  <div class="jh-scope">
-    <div class="jh-scope-group">
-      <span class="jh-scope-label">Sport</span>
-      {# A DROPDOWN, not a two-button rail (owner, 2026-08) — the same control the
-         season uses, so the whole bar reads one way. #}
+    {# ‼️ THE SCOPE CONTROLS ARE STICKY (owner rule 2026-08). Every control here goes
+       to the page you are ON with that one axis changed — `jh_scope_url` (server.py)
+       resolves the current endpoint and swaps the axis. #}
+    <div class="jh-scope">
       <span class="bl-select-wrap">
         <select class="bl-select" aria-label="Sport" onchange="location.href=this.value">
           {% for g in ['boys','girls'] %}
@@ -105,30 +98,10 @@
           {% endfor %}
         </select>
       </span>
-    </div>
-    {# The FRONT PAGE is association-wide and carries no class rail (owner spec
-       2026-09): the class becomes relevant when you enter a class. #}
-    {% if not classless %}
-    <div class="jh-scope-group">
-      <span class="jh-scope-label">Class</span>
-      <span class="jh-class">
-        {% for gp in scope.groups %}
-        <a class="{{ 'on c-' ~ gp|replace(' ','') if scope.group == gp }}"
-           href="{{ jh_scope_url(scope, u, group=gp) }}">{{ gp }}</a>
-        {% endfor %}
-      </span>
-    </div>
-    {% endif %}
-    {# ‼️ SEASONS ARE A DROPDOWN, NOT A SEGMENTED RAIL (owner, 2026-08). Sport is two
-       and Class is nine — both bounded, so a rail is right for them. Seasons grow by
-       one every year forever, so a rail that fits today wraps the header next year
-       and keeps getting worse. The one control that has no ceiling gets the one
-       control that does not care how many options it holds. #}
-    {% if scope.years and scope.years|length > 1 %}
-    <div class="jh-scope-group">
-      <span class="jh-scope-label">Season</span>
+      {# Seasons grow by one every year forever, so they are a dropdown. #}
+      {% if scope.years and scope.years|length > 1 %}
       <span class="bl-select-wrap">
-        <select class="bl-select jh-season-pick"
+        <select class="bl-select jh-season-pick" aria-label="Season"
                 onchange="location.href=this.value">
           {% for y in scope.years %}
           <option value="{{ jh_scope_url(scope, u, year=y) }}"
@@ -136,11 +109,35 @@
           {% endfor %}
         </select>
       </span>
+      {% endif %}
+      <button type="button" class="jh-find" data-palette title="Search programs, coaches and players (Ctrl+K or Cmd+K)">Search</button>
+      {# Scouting data (OVR/potential/stars) is a god-mode view, hidden by default
+         everywhere it appears on this section — this is the one switch for it. #}
+      <label class="jh-scout-toggle" title="Shows OVR, potential and star ratings, which stay hidden by default">
+        <input type="checkbox" data-jh-scout-checkbox
+               onchange="document.documentElement.setAttribute('data-jh-scout',this.checked?'on':'off');try{localStorage.setItem('jh-scout',this.checked?'on':'off')}catch(e){}">
+        <span>Ratings</span>
+      </label>
+      <script>document.querySelector('[data-jh-scout-checkbox]').checked = document.documentElement.getAttribute('data-jh-scout') === 'on';</script>
     </div>
+  </div>
+
+  <div class="jh-navrows">
+    {# The FRONT PAGE is association-wide and carries no class rail (owner spec
+       2026-09): the class becomes relevant when you enter a class. #}
+    {% if not classless %}
+    <nav class="jh-class" aria-label="Classification">
+      {% for gp in scope.groups %}
+      <a class="{{ 'on c-' ~ gp|replace(' ','') if scope.group == gp }}"
+         href="{{ jh_scope_url(scope, u, group=gp) }}">{{ gp }}</a>
+      {% endfor %}
+    </nav>
     {% endif %}
     <div class="jh-tabs">
       <a class="{{ 'on' if tab == 'front' }}"
          href="{{ url_for('jhsaa_front', u=u, g=scope.gender, year=scope.pin) }}">Front page</a>
+    <a class="{{ 'on' if tab == 'desk' }}" title="Every open decision: coach openings and transfer candidates, with the action beside each"
+       href="{{ url_for('jhsaa_desk', u=u, g=scope.gender) }}">Desk</a>
       {# THE PAPER (app.jhsaa_paper): the season replayed as an area daily's
          editions, in date order. #}
       <a class="{{ 'on' if tab == 'paper' }}" title="The season as a local paper covered it, one edition at a time"

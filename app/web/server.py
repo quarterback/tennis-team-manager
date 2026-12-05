@@ -180,6 +180,7 @@ NAV_GROUPS = [
         {"id": "teams",     "label": "All teams",    "icon": "fa-solid fa-school", "endpoint": "teams",            "args": {}},
     ]),
     ("Management", [
+        {"id": "desk",      "label": "Desk",       "icon": "fa-solid fa-list-check", "endpoint": "desk",             "args": {}},
         {"id": "rec_hub",   "label": "Recruiting", "icon": "fa-solid fa-binoculars", "endpoint": "recruiting_hub_page","args": {}},
         {"id": "recruiting","label": "Recruiting board","icon": "fa-solid fa-graduation-cap","endpoint": "recruiting",       "args": {}},
         {"id": "transfers", "label": "Transfer portal","icon": "fa-solid fa-right-left", "endpoint": "transfers",        "args": {}},
@@ -284,6 +285,7 @@ def _active_nav(req) -> str:
     # section, since they're prefix matches on /jhsaa and would otherwise light
     # the High School entry instead of their own nav item.
     if p.startswith("/jhsaa/transfers"):  return "jh_transfers"
+    if p == "/desk":                      return "desk"
     if p.startswith("/jhsaa-lab"):        return "jhsaa_lab"
     if p.startswith("/jhsaa"):            return "jhsaa"
     if p.startswith("/juniors/tour") or p.startswith("/juniors/tournament"): return "jrtour"
@@ -1798,6 +1800,8 @@ def create_app(boot_warm: bool = True) -> Flask:
         move_year = wd.display_base_year() + (wd.load_world()["year"] if wd.exists() else 0)
         coachreg.move_to(coach_id, g2, d2, s2, r2, year=move_year)
         reset_all()
+        if (request.form.get("next") or "").startswith("/desk"):
+            return redirect(request.form["next"])
         if request.form.get("back") == "editor":     # invoked from the Editor — stay there
             return redirect(url_for("editor", u=u, conf=request.form.get("conf", "All"),
                                     school=request.form.get("ed_school", c["school"])))
@@ -1810,6 +1814,8 @@ def create_app(boot_warm: bool = True) -> Flask:
         u = request.form.get("u", "D1-men")
         coachreg.retire(coach_id)
         reset_all()
+        if (request.form.get("next") or "").startswith("/desk"):
+            return redirect(request.form["next"])
         if request.form.get("back") == "editor":
             return redirect(url_for("editor", u=u, conf=request.form.get("conf", "All"),
                                     school=request.form.get("ed_school", c["school"] if c else "")))
@@ -2448,6 +2454,203 @@ def create_app(boot_warm: bool = True) -> Flask:
         res = results_by_week(division, gender, week=wk)
         return render_template("results.html", active="Results", u=u, uni_label=label, res=res)
 
+    # ------------------------------------- the density pass, college side --------
+    # Owner, 2026-12: "same for the college game, it's the same sim". The college
+    # counterparts of the JHSAA cards, search palette and desk; same templates'
+    # look, same script (static/js/game_ui.js), the college's own data.
+
+    def _college_trend(seasons: list, n: int = 6) -> list[dict]:
+        """`program_history` rows (newest first) as the graphics' trend points,
+        oldest first: a conference title stands where a district title does, an
+        NCAA bid where State does, a national title where a State title does."""
+        out = []
+        for r in reversed(seasons[:n]):
+            w_, l_ = r.get("wins") or 0, r.get("losses") or 0
+            out.append({"played": True, "season_year": None, "year": r.get("year"),
+                        "record": f"{w_}-{l_}", "pct": (w_ / (w_ + l_)) if (w_ + l_) else 0.0,
+                        "finish": r.get("ncaa") or "",
+                        "district_title": bool(r.get("reg_conf_champ") or r.get("ct_champ")),
+                        "made_state": bool(r.get("ncaa")),
+                        "champion": bool(r.get("national_champ"))})
+        return out
+
+    @app.route("/card/team")
+    def card_team():
+        division, gender, label, u = _universe(request)
+        school = request.args.get("school", "")
+        _w = wd.load_world(DEFAULT_SEED) if wd.exists() else None
+        stamp = (_w["id"], _w["year"], _w["week"]) if _w else (0, 0, 0)
+        rows_by = _jh_card_cached(("crank", division, gender, stamp),
+                                  lambda: {r.school: r for r in ranking_rows(division, gender)})
+        row = rows_by.get(school)
+        if row is None:
+            abort(404)
+
+        def build():
+            hist = program_history(division, gender, school)
+            res = team_results(division, gender, school)
+            return {"row": row, "trend": _college_trend(hist["seasons"]),
+                    "results": ["W" if d["won"] else "L" for d in res["results"]],
+                    "honors": hist["honors"]}
+        card = _jh_card_cached(("cteam", u, school, stamp), build)
+        abbr, color = crest(school)
+        return render_template("_card_college.html", kind="team", c=card, school=school,
+                               abbr=abbr, color=color, u=u, uni_label=label)
+
+    @app.route("/card/player/<pid>")
+    def card_player(pid):
+        division, gender, label, u = _universe(request)
+        sid = sm.get_or_create(division, gender, seed=wd.current_year_seed())
+        info = sm.player_info(sid, pid)
+        if not info:
+            p = wd.find_persisted_player(pid)
+            if p is None:
+                abort(404)
+            school, _pdiv = wd.persisted_team(pid)
+            info = {"name": p.name, "school": school or "", "class": getattr(p, "class_year", "")}
+
+        def build():
+            table = player_career_table(division, gender, pid)
+            return {"table": table, "honors": player_career_honors(division, gender, pid)}
+        _w = wd.load_world(DEFAULT_SEED) if wd.exists() else None
+        card = _jh_card_cached(("cplayer", u, pid, (_w["id"], _w["year"], _w["week"])
+                                if _w else (0, 0, 0)), build)
+        seasons = [{"grade": r.get("class") or "", "wins": r.get("w") or 0, "losses": r.get("l") or 0,
+                    "record": f"{r.get('w') or 0}-{r.get('l') or 0}", "school": r.get("school")}
+                   for r in (card["table"] or []) if not r.get("live") or (r.get("w") or r.get("l"))]
+        w_ = sum(x["wins"] for x in seasons)
+        l_ = sum(x["losses"] for x in seasons)
+        return render_template("_card_college.html", kind="player", info=info, pid=pid,
+                               seasons=seasons, record=f"{w_}-{l_}", honors=card["honors"],
+                               u=u, uni_label=label)
+
+    @app.route("/card/coach/<coach_id>")
+    def card_coach(coach_id):
+        division, gender, label, u = _universe(request)
+        c = get_coach(coach_id)
+        if not c:
+            abort(404)
+        _w = wd.load_world(DEFAULT_SEED) if wd.exists() else None
+        career = _jh_card_cached(("ccoach", coach_id, (_w["id"], _w["year"], _w["week"]) if _w else 0),
+                                 lambda: coach_career_table(coach_id))
+        return render_template("_card_college.html", kind="coach", c=c, career=career,
+                               coach_id=coach_id, u=u, uni_label=label)
+
+    @app.route("/palette")
+    def palette():
+        """Cmd+K for the college game: programs in the universe on screen, players
+        by name (the same search the top bar runs) and coaches."""
+        division, gender, label, u = _universe(request)
+        q = (request.args.get("q") or "").strip()
+        ql = q.lower()
+        if len(q) < 2:
+            return jsonify({"items": []})
+        items = []
+        # The name lists are built once per universe per week and reused for
+        # every keystroke (density pass: a search must answer as you type).
+        _w = wd.load_world(DEFAULT_SEED) if wd.exists() else None
+        stamp = (_w["id"], _w["year"], _w["week"]) if _w else (0, 0, 0)
+        progs = _jh_card_cached(("cprogs", division, gender, stamp), lambda: [
+            (r.school, r.conf_abbr or "", r.rec) for r in ranking_rows(division, gender)])
+        for school_, conf_, rec_ in progs:
+            if ql in school_.lower() or ql == conf_.lower():
+                items.append({"kind": "Program", "label": school_, "sub": f"{conf_} · {rec_}",
+                              "url": url_for("teams", school=school_, u=u)})
+        # Players: this universe's pid index only — the same index the top bar's
+        # search reads, without its walk over every universe and the recruiting
+        # class (minutes cold; a keystroke must never pay that).
+        try:
+            n = 0
+            names = _jh_card_cached(("cnames", division, gender, stamp), lambda: [
+                (pid, info["name"], info.get("school") or "", info.get("class") or "")
+                for pid, info in sm._pid_index(division, gender).items()])
+            for pid, name, school_, cls_ in names:
+                if ql in name.lower():
+                    items.append({"kind": "Player", "label": name,
+                                  "sub": " · ".join(x for x in (school_, cls_) if x),
+                                  "url": url_for("player", pid=pid, u=u)})
+                    n += 1
+                    if n >= 25:
+                        break
+        except Exception:
+            logging.getLogger(__name__).exception("palette player search")
+        # Head coaches: one indexed read of the seat table, names cached.
+        try:
+            import app.coachreg as coachreg
+            heads = _jh_card_cached(("cheads", division, gender, stamp), lambda: [
+                (cid, (coachreg.get(cid) or {}).get("name", ""), school_)
+                for school_, cid in coachreg.head_seats(division, gender).items()])
+            for cid, name, school_ in heads:
+                if ql in name.lower():
+                    items.append({"kind": "Coach", "label": name, "sub": f"Head coach · {school_}",
+                                  "url": url_for("coach", coach_id=cid, u=u)})
+        except Exception:
+            logging.getLogger(__name__).exception("palette coach search")
+        items.sort(key=lambda it: (not it["label"].lower().startswith(ql), it["kind"], it["label"]))
+        return jsonify({"items": items[:30]})
+
+    @app.route("/desk")
+    def desk():
+        """The college DESK — the JHSAA desk's counterpart (owner, 2026-12): the
+        coaching moves and the misplaced players, each with its action in the row.
+        The shell paints at once; each panel loads on its own (`desk_panel`),
+        because the coaching market reads every staff in the gender and costs
+        the same ~50s cold that the Staff search page does."""
+        division, gender, label, u = _universe(request)
+        div_f = request.args.get("div", division)
+        return render_template("desk.html", active="Desk", u=u, uni_label=label,
+                               gender=gender, division=division, div_f=div_f)
+
+    @app.route("/desk/panel/<which>")
+    def desk_panel(which):
+        """One desk panel as a FRAGMENT; 202 while it builds (the panel polls).
+        Writes go through the existing coach routes and the editor's batch move."""
+        division, gender, label, u = _universe(request)
+        div_f = request.args.get("div", division)
+        next_url = request.args.get("next") or url_for("desk", u=u, div=div_f)
+        if not next_url.startswith("/desk"):
+            next_url = url_for("desk", u=u, div=div_f)
+        if which == "coaching":
+            def build():
+                heads = staff_search(gender, division=div_f, role="head", sort="tenure", q="")
+                asst = staff_search(gender, division=div_f, role="assistant", sort="overall", q="")
+                ready = [r for r in asst["rows"] if r.get("hc_ready")][:40]
+                long_tenure = sorted(heads["rows"], key=lambda r: -(r.get("tenure") or 0))[:40]
+                hist = {}
+                for r in long_tenure:
+                    key = (r["division"], r["gender"], r["school"])
+                    if key not in hist:
+                        hist[key] = _college_trend(program_history(*key)["seasons"], 5)
+                    r["trend"] = hist[key]
+                return long_tenure, ready
+            key = ("cdesk", gender, div_f)
+            job = _jh_deferred(key, build, wait=1.0)
+            if job is None:
+                return Response('<p class="jh-desk-wait" data-desk-retry>Reading every coaching '
+                                'staff. This panel fills itself in.</p>', status=202)
+            _jh_job_pop(key)
+            if job["error"]:
+                return Response(f'<p class="jh-desk-wait">{job["error"]}</p>', status=500)
+            heads, ready = job["result"]
+            return render_template("_desk_coaching.html", heads=heads, ready=ready, u=u,
+                                   next_url=next_url, crest=crest,
+                                   programs=sorted({s_ for _l, sl in all_programs_grouped(gender) for s_ in sl}))
+        if which == "moves":
+            import app.scout_intel as si
+            key = ("cdesk-moves", gender)
+            job = _jh_deferred(key, lambda: si.underplaced_board(
+                gender, division="All", class_year="All", sort="gap", q="")[:60], wait=1.0)
+            if job is None:
+                return Response('<p class="jh-desk-wait" data-desk-retry>Building the board. '
+                                'This panel fills itself in.</p>', status=202)
+            _jh_job_pop(key)
+            if job["error"]:
+                return Response(f'<p class="jh-desk-wait">{job["error"]}</p>', status=500)
+            under = job["result"]
+            return render_template("_desk_moves.html", under=under, u=u, next_url=next_url,
+                                   programs=sorted({s_ for _l, sl in all_programs_grouped(gender) for s_ in sl}))
+        abort(404)
+
     @app.route("/search")
     def search():
         division, gender, label, u = _universe(request)
@@ -2644,7 +2847,19 @@ def create_app(boot_warm: bool = True) -> Flask:
         gender, label, u, g, group, year = _jh_scope_args()
         view = jhsaa_schools_view(DEFAULT_SEED, g, mode=request.args.get("mode", ""),
                                   group=group, year=year)
+        # Each program's latest season and last six (density pass, 2026-12): a
+        # directory of names told you nothing about who was good. One query.
+        trends, latest = {}, {}
+        w = wd.load_world(DEFAULT_SEED)
+        if w:
+            ys = list(reversed(wd.jhsaa_years(w["id"], g)[:6]))
+            if ys:
+                rows = wd.jhsaa_rows_for_years(w["id"], g, ys)
+                for name, by_year in rows.items():
+                    trends[name] = _jh_trend(by_year, ys)
+                    latest[name] = by_year.get(ys[-1])
         return render_template("jhsaa_schools.html", active="High School", view=view,
+                               trends=trends, latest=latest,
                                gender=gender, u=u, uni_label=label)
 
     @app.route("/jhsaa/titles")
@@ -3856,7 +4071,17 @@ def create_app(boot_warm: bool = True) -> Flask:
         sort = request.args.get("sort") or None
         dir_ = request.args.get("dir", "desc")
         view = jhsaa_rankings_view(DEFAULT_SEED, g, group, year, sort=sort, dir=dir_)
+        # The last six seasons beside each program (density pass, 2026-12): how
+        # deep each went, one query for the whole class.
+        trends, trend_n = {}, 0
+        w = wd.load_world(DEFAULT_SEED)
+        if w and view.get("ready"):
+            ys = [y for y in wd.jhsaa_years(w["id"], g) if y <= view["scope"]["year"]][:6][::-1]
+            rows = wd.jhsaa_rows_for_years(w["id"], g, ys)
+            trends = {r["school"]: _jh_trend(rows.get(r["school"], {}), ys) for r in view["rows"]}
+            trend_n = len(ys)
         return render_template("jhsaa_rankings.html", active="High School", view=view,
+                               trends=trends, trend_n=trend_n,
                                gender=gender, u=u, uni_label=label)
 
     @app.route("/jhsaa/computer-ratings")
@@ -4016,6 +4241,237 @@ def create_app(boot_warm: bool = True) -> Flask:
                                tiers=[b[0] for b in jc.BANDS],
                                free=len(jc.free_pool(w["id"])))
 
+    # ------------------------------------------------ the density pass (2026-12) --
+    # Owner, 2026-12: the game "lacks information density, has too much clicking
+    # relative to what decisions need to be made". Three surfaces answer it here:
+    # the DESK (every open decision on one page, the action beside it), HOVER CARDS
+    # (a school, player or coach summarised where its link is, so reading a list
+    # does not mean opening twenty pages) and the PALETTE (Cmd+K to any program,
+    # coach or player). See docs/AAR-jhsaa-density-pass.md.
+
+    def _jh_card_cached(key: tuple, fn):
+        """A small memo for the card fragments and search lists. Compute into a
+        LOCAL, publish, return the local (CLAUDE.md, threaded-cache rule 1);
+        bounded; keyed on the world and the newest season or week, and cleared
+        by `reset_all()` (it lives in `state._CARD_MEMO`)."""
+        import time
+        from app.web import state as _st
+        hit = _st._CARD_MEMO.get(key)
+        if hit is not None and time.time() - hit[0] < 600:
+            return hit[1]
+        val = fn()
+        with _st._CARD_LOCK:
+            if len(_st._CARD_MEMO) > 400:
+                _st._CARD_MEMO.clear()
+            _st._CARD_MEMO[key] = (time.time(), val)
+        return val
+
+    def _jh_last_seasons(wid: int, g: str, n: int = 6) -> list[int]:
+        """The newest `n` archived world-years, oldest first (a line reads left to
+        right in time)."""
+        return list(reversed(wd.jhsaa_years(wid, g)[:n]))
+
+    def _jh_trend(rows_by_year: dict, years: list[int]) -> list[dict]:
+        """One point per season for the inline graphics: win share, finish and
+        class rank. A season the program did not play is an empty point, so every
+        line on a page spans the same seasons."""
+        out = []
+        for y in years:
+            r = rows_by_year.get(y)
+            if not r:
+                out.append({"year": y, "played": False})
+                continue
+            w_, l_ = r.get("wins") or 0, r.get("losses") or 0
+            out.append({"year": y, "played": True, "season_year": r.get("season_year"),
+                        "record": r.get("record") or f"{w_}-{l_}",
+                        "pct": (w_ / (w_ + l_)) if (w_ + l_) else 0.0,
+                        "rank": r.get("state_rank") or 0,
+                        "finish": r.get("toc_finish") or r.get("state_finish") or "",
+                        "made_state": bool(r.get("made_state")),
+                        "champion": bool(r.get("champion")),
+                        "district_title": bool(r.get("district_title"))})
+        return out
+
+    @app.route("/jhsaa/desk")
+    def jhsaa_desk():
+        """The DESK — every open decision with its action beside it (owner,
+        2026-12). Coaching first, because it reads only the coaching tables and is
+        instant; the transfer board is a census build and loads into its panel on
+        its own (`/jhsaa/desk/transfers`), so the page never waits on it."""
+        from app import jhsaa_coaches as jc
+        from app import jhsaa as _jh
+        gender, label, u, g, group, year = _jh_scope_args()
+        w = wd.get_or_create(DEFAULT_SEED)
+        sy = wd.jhsaa_season_year(w)
+        jc.ensure_seated(w["id"], sy, wd.active_salt(DEFAULT_SEED))
+        outlook = jc.market_outlook(w["id"], sy, limit=40, gender=g)
+        years = _jh_last_seasons(w["id"], g, 5)
+        rows = wd.jhsaa_rows_for_years(w["id"], g, years)
+        for k in ("open_heads", "retirements", "promotions"):
+            for r in outlook.get(k, []):
+                r["trend"] = _jh_trend(rows.get(r["school"], {}), years)
+        cands = ([{"coach_id": r["coach_id"], "name": r["name"],
+                   "note": f"Head at {r['school']} ({r['classification']}) · {r['note']}"}
+                  for r in outlook.get("promotions", [])]
+                 + [{"coach_id": r["coach_id"], "name": r["name"],
+                     "note": f"Assistant at {r['school']} ({r['classification']})"}
+                    for r in outlook.get("head_ready", [])]
+                 + [{"coach_id": c.coach_id, "name": c.name, "note": "Free agent"}
+                    for c in jc.free_pool(w["id"])[:40]])
+        return render_template("jhsaa_desk.html", active="High School",
+                               view=jhsaa_scope_view(DEFAULT_SEED, g, group, year),
+                               outlook=outlook, cands=cands, prop=jc.pending_cycle(w["id"]),
+                               trend_years=[wd.BASE_YEAR + y + 1 for y in years],
+                               gender=gender, u=u, uni_label=label, g=g,
+                               schools=sorted(s.name for s in _jh.load_schools(g)),
+                               msg=request.cookies.get("jh_coach_result", ""))
+
+    @app.route("/jhsaa/desk/transfers")
+    def jhsaa_desk_transfers():
+        """The desk's transfer panel, as a FRAGMENT. 202 while the census builds
+        (the panel polls); then the mismatch board's best rows, each with its own
+        destination box and a slot preview, sent as ONE batch to the transfers
+        page's Preview."""
+        from app.web import state as _state
+        from app import jhsaa as _jh
+        gender, label, u, g, group, year = _jh_scope_args()
+        key = ("census", g)
+        job = _jh_deferred(key, lambda: _state._jhsaa_all_players(DEFAULT_SEED, g), wait=0.3)
+        if job is None:
+            return Response('<p class="jh-desk-wait" data-desk-retry>Building the player '
+                            'census. This panel fills itself in.</p>', status=202)
+        _jh_job_pop(key)
+        grade = request.args.get("grade", "All")
+        res = jhsaa_misapplied_players(DEFAULT_SEED, g, group=request.args.get("group", "All"),
+                                       sort=request.args.get("sort", "gap"), grade=grade)
+        w = wd.load_world(DEFAULT_SEED)
+        sy = wd.jhsaa_latest_season_year(w["id"], g) if w else None
+        return render_template("_jhsaa_desk_transfers.html", rows=res["rows"][:80],
+                               total=res["total"], u=u, g=g, grade=grade,
+                               grades=res["grades"], next_year=(sy + 1) if sy else None,
+                               schools=sorted(s.name for s in _jh.load_schools(g)))
+
+    @app.route("/jhsaa/desk/slot")
+    def jhsaa_desk_slot():
+        """Where a player would stand on a destination's ladder — the preview
+        beside a transfer row (owner list item 5: see the result before you
+        commit). A RANK, never a rating: the census orders the destination's
+        roster and the player is placed into it."""
+        from app.web import state as _state
+        g = request.args.get("g", "boys")
+        pid, dest = request.args.get("pid", ""), request.args.get("dest", "").strip()
+        census = _state._JH_CENSUS_CACHE.get(_state._jhsaa_census_key(DEFAULT_SEED, g))
+        if not census or not dest:
+            return ""
+        me = next((r for r in census if r["pid"] == pid), None)
+        roster = sorted((r for r in census if r["school"] == dest and r["pid"] != pid),
+                        key=lambda r: -r["ovr"])
+        if me is None:
+            return ""
+        if not roster:
+            return f'<span class="jh-slot bad">No {g} program named {dest}</span>'
+        rank = 1 + sum(1 for r in roster if r["ovr"] > me["ovr"])
+        above = roster[rank - 2]["name"] if rank > 1 else ""
+        below = roster[rank - 1]["name"] if rank - 1 < len(roster) else ""
+        txt = f"No. {rank} of {len(roster) + 1} at {dest}"
+        if above or below:
+            txt += " · between " + " and ".join(x for x in (above, below) if x)
+        return f'<span class="jh-slot{" good" if rank <= 3 else ""}">{txt}</span>'
+
+    @app.route("/jhsaa/card/school/<school>")
+    def jhsaa_card_school(school):
+        """A program summarised for a hover card or the compare tray."""
+        from app import jhsaa as _jh
+        _gender, _label, u, g, _group, _year = _jh_scope_args()
+        w = wd.load_world(DEFAULT_SEED)
+        if not w:
+            abort(404)
+
+        def build():
+            sc = _jh.former_school(school, g)
+            if sc is None:
+                return None
+            seasons = wd.jhsaa_school_seasons(w["id"], g, school)
+            by_year = {r["year"]: r for r in seasons}
+            years = _jh_last_seasons(w["id"], g, 8)
+            return {"sc": sc, "mark": _jh.mark(sc, 30), "now": seasons[0] if seasons else None,
+                    "trend": _jh_trend(by_year, years),
+                    "titles": sum(1 for r in seasons if r.get("champion")),
+                    "trips": sum(1 for r in seasons if r.get("made_state")),
+                    "seasons": len(seasons)}
+        card = _jh_card_cached(("school", w["id"], g, school, tuple(wd.jhsaa_years(w["id"], g)[:1])), build)
+        if card is None:
+            abort(404)
+        return render_template("_jhsaa_card.html", kind="school", c=card, u=u, g=g, school=school)
+
+    @app.route("/jhsaa/card/player/<school>/<pid>")
+    def jhsaa_card_player(school, pid):
+        _gender, _label, u, g, _group, _year = _jh_scope_args()
+        w = wd.load_world(DEFAULT_SEED)
+        card = _jh_card_cached(("player", w["id"] if w else 0, g, school, pid,
+                                tuple(wd.jhsaa_years(w["id"], g)[:1]) if w else ()),
+                               lambda: jhsaa_player_view(DEFAULT_SEED, g, school, pid))
+        if not card or not card.get("found"):
+            abort(404)
+        return render_template("_jhsaa_card.html", kind="player", c=card, u=u, g=g,
+                               school=school, pid=pid)
+
+    @app.route("/jhsaa/card/coach/<coach_id>")
+    def jhsaa_card_coach(coach_id):
+        from app import jhsaa_coaches as jc
+        _gender, _label, u, g, _group, _year = _jh_scope_args()
+        w = wd.get_or_create(DEFAULT_SEED)
+        card = _jh_card_cached(("coach", w["id"], coach_id, tuple(wd.jhsaa_years(w["id"], g)[:1])),
+                               lambda: jc.coach_view(w["id"], coach_id, wd.jhsaa_season_year(w)))
+        if card is None:
+            abort(404)
+        return render_template("_jhsaa_card.html", kind="coach", c=card, u=u, g=g,
+                               coach_id=coach_id)
+
+    @app.route("/jhsaa/palette")
+    def jhsaa_palette():
+        """Cmd+K. Programs and coaches always; players when the census for this
+        sport is warm (it is a full-gender build, and a keystroke must never start
+        one on the one gthread)."""
+        from app import jhsaa as _jh
+        from app.web import state as _state
+        _gender, _label, u, g, _group, _year = _jh_scope_args()
+        q = (request.args.get("q") or "").strip().lower()
+        if len(q) < 2:
+            return jsonify({"items": []})
+        items = []
+        for s_ in _jh.load_schools(g):
+            if q in s_.name.lower() or q in (s_.city or "").lower():
+                items.append({"kind": "Program", "label": s_.name,
+                              "sub": f"{s_.group} · {s_.city}",
+                              "url": url_for("jhsaa_school", school=s_.name, u=u, g=g),
+                              "card": url_for("jhsaa_card_school", school=s_.name, u=u, g=g)})
+        census = _state._JH_CENSUS_CACHE.get(_state._jhsaa_census_key(DEFAULT_SEED, g))
+        for r in census or []:
+            if q in r["name"].lower():
+                items.append({"kind": "Player", "label": r["name"],
+                              "sub": f"{r['school']} · grade {r['grade']}",
+                              "url": url_for("jhsaa_player", school=r["school"], pid=r["pid"], u=u, g=g),
+                              "card": url_for("jhsaa_card_player", school=r["school"], pid=r["pid"], u=u, g=g)})
+                if len(items) > 60:
+                    break
+        try:
+            from app import jhsaa_coaches as jc
+            w = wd.load_world(DEFAULT_SEED)
+            heads = _jh_card_cached(("coachdir", w["id"], g, tuple(wd.jhsaa_years(w["id"], g)[:1])),
+                                    lambda: [(r["head"].coach_id, r["head"].name, r["school"])
+                                             for r in jc.directory(w["id"], g)
+                                             if r.get("head") is not None]) if w else []
+            for cid, name, school_ in heads:
+                if q in name.lower():
+                    items.append({"kind": "Coach", "label": name, "sub": f"Head coach · {school_}",
+                                  "url": url_for("jhsaa_coach", coach_id=cid, u=u, g=g),
+                                  "card": url_for("jhsaa_card_coach", coach_id=cid, u=u, g=g)})
+        except Exception:
+            logging.getLogger(__name__).exception("palette coach search")
+        items.sort(key=lambda it: (not it["label"].lower().startswith(q), it["kind"], it["label"]))
+        return jsonify({"items": items[:30], "players": census is not None})
+
     @app.route("/jhsaa/coaches/carousel")
     def jhsaa_coach_carousel():
         """The coaching carousel — a BUTTON, never a rung (owner rule 2026-09).
@@ -4129,6 +4585,9 @@ def create_app(boot_warm: bool = True) -> Flask:
         if do == "hire" and not coach_id:
             resp = redirect(url_for("jhsaa_player", school=back_school, pid=back_pid,
                                     u=u, g=g))
+        elif (request.form.get("next") or "").startswith("/jhsaa/desk"):
+            # The desk acts in place: a hire or retirement made there returns to it.
+            resp = redirect(request.form["next"])
         else:
             resp = redirect(url_for("jhsaa_coach", coach_id=coach_id, u=u, g=g))
         resp.set_cookie("jh_coach_result", msg, max_age=30, samesite="Lax")
@@ -5086,6 +5545,8 @@ def create_app(boot_warm: bool = True) -> Flask:
             resp = _apply_editor_moves(moves)
             if resp:
                 return resp
+        if (request.form.get("next") or "").startswith("/desk"):
+            return redirect(request.form["next"])
         return redirect(url_for("editor", u=u, school=school))
 
     @app.route("/editor/lineup", methods=["POST"])

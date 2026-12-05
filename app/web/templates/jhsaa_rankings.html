@@ -1,15 +1,16 @@
 {% extends "base.html" %}
 {% from "_jhsaa.html" import jh_header %}
+{% from "_jhsaa_graphics.html" import finish_bars %}
 {% block title %}JHSAA {{ view.group }} Rankings{% endblock %}
 {% block content %}
 
 {# A sortable column header: clicking sorts by `key` (display order only — see
    jhsaa_rankings_view), clicking the ACTIVE column flips direction. Same pattern as
    junior_rankings.html's `th()`. #}
-{% macro th(key, label, width=none, title=none) %}
+{% macro th(key, label, width=none, title=none, lead=none) %}
   {% set active = (view.sort == key) %}
   {% set newdir = 'asc' if (active and view.dir == 'desc') else 'desc' %}
-  <th{% if width %} style="width:{{ width }}px"{% endif %}{% if title %} title="{{ title }}"{% endif %}>
+  <th{% if width %} style="width:{{ width }}px"{% endif %}{% if title %} title="{{ title }}"{% endif %}{% if lead %} data-lead="{{ lead }}"{% endif %}>
     <a class="jh-sortth{{ ' on' if active }}"
        href="{{ url_for('jhsaa_rankings', u=u, g=view.gender, group=view.group, year=view.scope.pin, sort=key, dir=newdir) }}">{{ label }}{% if active %}<span class="jh-sortarr">{{ '▾' if view.dir == 'desc' else '▴' }}</span>{% endif %}</a>
   </th>
@@ -43,17 +44,18 @@
   <div class="bl-panel-head">
     <span class="bl-panel-title">Programs</span></div>
   <div class="tbl-scroll">
-    <table class="jh-ledger nowrap">
+    <table class="jh-ledger nowrap" data-leaders>
       <tr>
         {# No district-name column (owner, 2026-09): it truncated on every row and the
            name is one click away on the school page. The district RECORD stays. #}
         {{ th('rank', '#', 44) }}{{ th('school', 'School') }}
+        {% if trend_n > 1 %}<th style="width:{{ trend_n * 9 + 12 }}px" title="Last {{ trend_n }} seasons, oldest first: short bar a season played, then district title, State, and a gold bar for a State title">Last {{ trend_n }}</th>{% endif %}
         {{ th('record', 'Rec', 72) }}<th style="width:66px" title="District record">Dist</th>
         {{ th('place', 'Pl', 44, 'District place — 1 is the district title') }}
-        {{ th('pf', 'PF', 54, 'Flights won per dual') }}
-        {{ th('pa', 'PA', 54, 'Flights lost per dual') }}
-        {{ th('pi', 'TOSS', 64, 'TOSS Power Index — the archived season rating') }}
-        {{ th('atr', 'ATR', 64, 'Average Team Rating — half TOSS, half win percentage') }}
+        {{ th('pf', 'PF', 54, 'Flights won per dual', 'max') }}
+        {{ th('pa', 'PA', 54, 'Flights lost per dual', 'min') }}
+        {{ th('pi', 'TOSS', 64, 'TOSS Power Index — the archived season rating', 'max') }}
+        {{ th('atr', 'ATR', 64, 'Average Team Rating — half TOSS, half win percentage', 'max') }}
         {{ th('seed', 'Seed', 52) }}{{ th('state_finish', 'Finish', 84, 'State tournament finish — hover for the full label') }}
         {{ th('sc_n', 'SC', 40, 'Mid-season 1S/4D Match Showcases played. Everything right of this is built on that many duals.') }}
         {{ th('fmt_pts', 'Fmt', 48, 'What the State format does to this team: showcase result minus its own regular-season result, in points. 0 means the 1S/4D card changes nothing for them; +15 means they play fifteen points better under it. Damped by how many showcases they played, so a three-dual sample reads near 0 rather than posting a swing it has not earned.') }}
@@ -69,6 +71,7 @@
           {% if r.state_finish == 'Champion' %}<span class="jh-chip gold" title="State champion">CHAMP</span>
           {% elif r.state_finish_short in ('F', 'SF') %}<span class="jh-chip {{ 'silver' if r.state_finish_short == 'F' else 'bronze' }}" title="{{ r.state_finish }}">{{ r.state_finish_short }}</span>{% endif %}
           {% if r.toc %}<span class="jh-chip gold" title="Tournament of Champions field">TOC</span>{% endif %}</span></td>
+        {% if trend_n > 1 %}<td>{{ finish_bars(trends.get(r.school, [])) }}</td>{% endif %}
         <td><b>{{ r.record }}</b></td>
         <td>{{ r.drecord or '—' }}</td>
         {# No district-champion sticker: place 1 IS the district title, and the chip said it

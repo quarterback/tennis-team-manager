@@ -108,7 +108,7 @@ def test_the_coaches_live_under_programs_and_show_without_a_season(client):
     assert r.status_code == 200
     html = r.get_data(as_text=True)
     assert html.count("data-q=") > 100                      # every program's head
-    for label in ("Programs", "Talent Tiers", "Coaches", "Carousel"):
+    for label in ("Programs", "Talent tiers", "Coaches", "Carousel"):
         assert f">{label}</a>" in html                      # the Programs submenu
     s = jh.load_schools("girls")[0]
     page = client.get(f"/jhsaa/school/{s.name}?g=girls&view=staff")

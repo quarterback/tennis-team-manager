@@ -255,6 +255,14 @@ def warm_championships(seed: int = DEFAULT_SEED) -> None:
             pass                                  # lazy build still covers a skipped one
 
 
+#: Hover-card / compare-tray / search-list memo (density pass, 2026-12). Lives
+#: here, not in server.py, so `reset_all()` clears it with every other web cache:
+#: a new league, an editor move or a coach move retires every card at once.
+#: Written by `server._jh_card_cached` (compute, publish, return the local).
+_CARD_MEMO: dict = {}
+_CARD_LOCK = _threading.Lock()
+
+
 def reset_all() -> None:
     """Drop every web-layer cache and the engine roster caches. Called after an
     editor override changes, so rankings / teams / season all re-derive from the
@@ -262,6 +270,8 @@ def reset_all() -> None:
     from app import ncaa
     from . import awards
     import app.seasonmode as sm
+    with _CARD_LOCK:
+        _CARD_MEMO.clear()
     _season_cache.clear()
     _bracket_cache.clear()
     _doubles_champ_cache.clear()

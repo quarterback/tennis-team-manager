@@ -8224,6 +8224,33 @@ def jhsaa_season_rows_at(world_id: int, wanted) -> dict:
 
 
 
+def jhsaa_rows_for_years(world_id: int, gender: str, years) -> dict:
+    """`{school: {year: season row}}` for EVERY program of `gender` across the
+    named archived world-years — ONE indexed query (owner, 2026-12: the density
+    pass). The schools directory, the rankings trend lines and the desk's
+    "last five seasons" all read many programs at once, and
+    `jhsaa_season_rows_at` pays a query per (year, school); this pays one per
+    call. Keys are today's display names (`_relabel`), so a renamed program's
+    older seasons land under the name on screen. Reads the stored rows only."""
+    years = sorted({int(y) for y in years})
+    if not years:
+        return {}
+    conn = _db()
+    try:
+        _ensure_season_rows(conn, world_id, gender, years)
+        rows = conn.execute(
+            "SELECT year, school, data FROM world_jhsaa_season_row WHERE world_id=? AND gender=?"
+            " AND year IN (%s)" % ",".join("?" * len(years)),
+            (world_id, gender, *years)).fetchall()
+    finally:
+        conn.close()
+    out: dict = {}
+    for r in rows:
+        name = _relabel(r["school"])
+        out.setdefault(name, {})[r["year"]] = _relabel(json.loads(r["data"]))
+    return out
+
+
 def jh_road_ladder() -> tuple[str, ...]:
     """The road to State, shallowest rung first — the ORDER `jhsaa_season_depth`
     ranks a pre-State exit on.
