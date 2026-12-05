@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 import os
 import threading
+from markupsafe import escape as _html_escape
 from flask import (Flask, render_template, request, abort, redirect, url_for,
                    jsonify, make_response, Response, send_file)
 
@@ -1792,6 +1793,18 @@ def create_app(boot_warm: bool = True) -> Flask:
                 s2, d2, g2 = dest, c["division"], c["gender"]
         if not s2:
             return redirect(url_for("coach", coach_id=coach_id, u=u))
+        # Never create a seat for a program that is not in the named division
+        # (owner review 2026-12): a bare name typed from another division used
+        # to generate a phantom seat there and move the coach into it.
+        from app.ncaa import load_division as _load_div
+        try:
+            real = _load_div(d2, g2).by_school(s2) is not None
+        except Exception:
+            real = False
+        if not real:
+            back = request.form.get("next") or ""
+            return redirect(back if back.startswith("/desk")
+                            else url_for("coach", coach_id=coach_id, u=u))
         # Ensure the destination seat row exists (generate it if never viewed — a
         # vacant/retired seat row already exists and is left alone), then move:
         # swap if the target is occupied, just fill it if it's vacant (no demotion).
@@ -2630,11 +2643,17 @@ def create_app(boot_warm: bool = True) -> Flask:
                                 'staff. This panel fills itself in.</p>', status=202)
             _jh_job_pop(key)
             if job["error"]:
-                return Response(f'<p class="jh-desk-wait">{job["error"]}</p>', status=500)
+                return Response(f'<p class="jh-desk-wait">{_html_escape(job["error"])}</p>', status=500)
             heads, ready = job["result"]
+            # One program list per division (owner review 2026-12): `coach_move`
+            # reads a bare school name as the coach's OWN division, so offering
+            # another division's programs moved assistants into a seat created
+            # in the wrong division. Each row picks from its own division only.
+            from app.ncaa import load_division as _load_div
+            progs = {d: sorted(p.school for p in _load_div(d, gender).programs)
+                     for d in sorted({r["division"] for r in ready})}
             return render_template("_desk_coaching.html", heads=heads, ready=ready, u=u,
-                                   next_url=next_url, crest=crest,
-                                   programs=sorted({s_ for _l, sl in all_programs_grouped(gender) for s_ in sl}))
+                                   next_url=next_url, crest=crest, programs_by_div=progs)
         if which == "moves":
             import app.scout_intel as si
             key = ("cdesk-moves", gender)
@@ -2645,7 +2664,7 @@ def create_app(boot_warm: bool = True) -> Flask:
                                 'This panel fills itself in.</p>', status=202)
             _jh_job_pop(key)
             if job["error"]:
-                return Response(f'<p class="jh-desk-wait">{job["error"]}</p>', status=500)
+                return Response(f'<p class="jh-desk-wait">{_html_escape(job["error"])}</p>', status=500)
             under = job["result"]
             return render_template("_desk_moves.html", under=under, u=u, next_url=next_url,
                                    programs=sorted({s_ for _l, sl in all_programs_grouped(gender) for s_ in sl}))
@@ -4305,7 +4324,16 @@ def create_app(boot_warm: bool = True) -> Flask:
         w = wd.get_or_create(DEFAULT_SEED)
         sy = wd.jhsaa_season_year(w)
         jc.ensure_seated(w["id"], sy, wd.active_salt(DEFAULT_SEED))
-        outlook = jc.market_outlook(w["id"], sy, limit=40, gender=g)
+        # Classification -> district (app/AGENTS.md): both decision lists are
+        # scoped before they are capped. Hire candidates stay statewide, because
+        # the coaching market is (owner rule 2026-09).
+        districts = sorted({s.district for s in _jh.load_schools(g) if s.group == group})
+        district = request.args.get("district") or ""
+        if district not in districts:
+            district = ""
+        outlook = jc.market_outlook(w["id"], sy, limit=40, gender=g, group=group,
+                                    district=district or None)
+        market = jc.market_outlook(w["id"], sy, limit=40, gender=g)
         years = _jh_last_seasons(w["id"], g, 5)
         rows = wd.jhsaa_rows_for_years(w["id"], g, years)
         for k in ("open_heads", "retirements", "promotions"):
@@ -4313,15 +4341,16 @@ def create_app(boot_warm: bool = True) -> Flask:
                 r["trend"] = _jh_trend(rows.get(r["school"], {}), years)
         cands = ([{"coach_id": r["coach_id"], "name": r["name"],
                    "note": f"Head at {r['school']} ({r['classification']}) · {r['note']}"}
-                  for r in outlook.get("promotions", [])]
+                  for r in market.get("promotions", [])]
                  + [{"coach_id": r["coach_id"], "name": r["name"],
                      "note": f"Assistant at {r['school']} ({r['classification']})"}
-                    for r in outlook.get("head_ready", [])]
+                    for r in market.get("head_ready", [])]
                  + [{"coach_id": c.coach_id, "name": c.name, "note": "Free agent"}
                     for c in jc.free_pool(w["id"])[:40]])
         return render_template("jhsaa_desk.html", active="High School",
                                view=jhsaa_scope_view(DEFAULT_SEED, g, group, year),
                                outlook=outlook, cands=cands, prop=jc.pending_cycle(w["id"]),
+                               group=group, districts=districts, district=district,
                                trend_years=[wd.BASE_YEAR + y + 1 for y in years],
                                gender=gender, u=u, uni_label=label, g=g,
                                schools=sorted(s.name for s in _jh.load_schools(g)),
@@ -4343,12 +4372,19 @@ def create_app(boot_warm: bool = True) -> Flask:
                             'census. This panel fills itself in.</p>', status=202)
         _jh_job_pop(key)
         grade = request.args.get("grade", "All")
-        res = jhsaa_misapplied_players(DEFAULT_SEED, g, group=request.args.get("group", "All"),
+        district = request.args.get("district") or ""
+        res = jhsaa_misapplied_players(DEFAULT_SEED, g, group=group,
                                        sort=request.args.get("sort", "gap"), grade=grade)
+        rows = res["rows"]
+        if district:
+            in_d = {s.name for s in _jh.load_schools(g)
+                    if s.group == group and s.district == district}
+            rows = [r for r in rows if r["school"] in in_d]
         w = wd.load_world(DEFAULT_SEED)
         sy = wd.jhsaa_latest_season_year(w["id"], g) if w else None
-        return render_template("_jhsaa_desk_transfers.html", rows=res["rows"][:80],
-                               total=res["total"], u=u, g=g, grade=grade,
+        return render_template("_jhsaa_desk_transfers.html", rows=rows[:80],
+                               total=len(rows), u=u, g=g, grade=grade,
+                               group=group, district=district,
                                grades=res["grades"], next_year=(sy + 1) if sy else None,
                                schools=sorted(s.name for s in _jh.load_schools(g)))
 
@@ -4369,14 +4405,17 @@ def create_app(boot_warm: bool = True) -> Flask:
                         key=lambda r: -r["ovr"])
         if me is None:
             return ""
+        # Every query- or data-derived value is escaped: the preview lands in
+        # the page through innerHTML (owner review 2026-12).
+        from markupsafe import escape as _esc
         if not roster:
-            return f'<span class="jh-slot bad">No {g} program named {dest}</span>'
+            return f'<span class="jh-slot bad">No {_esc(g)} program named {_esc(dest)}</span>'
         rank = 1 + sum(1 for r in roster if r["ovr"] > me["ovr"])
         above = roster[rank - 2]["name"] if rank > 1 else ""
         below = roster[rank - 1]["name"] if rank - 1 < len(roster) else ""
-        txt = f"No. {rank} of {len(roster) + 1} at {dest}"
+        txt = f"No. {rank} of {len(roster) + 1} at {_esc(dest)}"
         if above or below:
-            txt += " · between " + " and ".join(x for x in (above, below) if x)
+            txt += " · between " + " and ".join(str(_esc(x)) for x in (above, below) if x)
         return f'<span class="jh-slot{" good" if rank <= 3 else ""}">{txt}</span>'
 
     @app.route("/jhsaa/card/school/<school>")

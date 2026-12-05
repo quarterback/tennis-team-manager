@@ -180,3 +180,26 @@ rows. Pre-existing failures, identical on the branch before this run:
 `test_jhsaa_desk.py::test_cinderella_names_the_lowest_seed_to_reach_a_final`,
 `::test_a_freshman_top_flight_champion_is_a_players_story`,
 `test_jhsaa_routes.py::test_every_classification_has_its_own_class_colour`.
+
+## 7. Review fixes (Codex review on PR #505)
+
+- **College desk batch moved nobody.** The destination inputs carried their
+  field name only in `data-name` and no script handled `data-cdesk-*`.
+  `bindCollegeMoves` (game_ui.js) now names the input `dest_<pid>` for checked
+  rows only, auto-checks a row when its destination is typed, keeps the count,
+  and blocks an empty submit.
+- **JHSAA desk was statewide.** It now follows classification → district:
+  the class rail sets the classification, a district select narrows it, and
+  `jhsaa_coaches.market_outlook(group=, district=)` filters before the 40-row
+  cap. The transfer panel takes the same scope. Hire candidates stay statewide,
+  because the coaching market is statewide by owner rule.
+- **Appointing across divisions.** `coach_move` reads a bare school name as the
+  coach's own division, so a program from another division created a phantom
+  seat. Each desk row now offers only its own division's programs, and
+  `coach_move` refuses any destination that is not a real program in the
+  division it names.
+- **Slot preview injected HTML.** Every query- and data-derived value in
+  `/jhsaa/desk/slot` is escaped, as are the desk panels' error fragments.
+- **Back after an instant filter.** The first swap marks the original history
+  entry, and any marked entry reloads on popstate, so the page always matches
+  its URL.

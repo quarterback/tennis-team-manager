@@ -8,9 +8,22 @@
    send a set of transfers to Preview. It reads the same tables the Carousel and
    the Mismatch board read and writes through the same editor routes; it adds no
    rule of its own. #}
-{{ jh_header(view.scope, u, 'desk', 'Desk', classless=true) }}
+{# Scoped classification -> district (app/AGENTS.md): the class rail picks the
+   classification, the select below a district in it. Both lists are scoped
+   before they are capped. #}
+{{ jh_header(view.scope, u, 'desk', group ~ ' desk') }}
 <div class="jh-shell jh-desk">
 {% if msg %}<div class="jh-desk-msg" role="status">{{ msg }}</div>{% endif %}
+<form method="get" class="jh-desk-scope">
+  <input type="hidden" name="u" value="{{ u }}"><input type="hidden" name="g" value="{{ g }}">
+  <input type="hidden" name="group" value="{{ group }}">
+  {% if view.scope.pin %}<input type="hidden" name="year" value="{{ view.scope.pin }}">{% endif %}
+  <label>District
+    <select name="district" aria-label="District">
+      <option value="">All {{ group }} districts</option>
+      {% for d in districts %}<option value="{{ d }}"{{ ' selected' if d == district }}>{{ d }}</option>{% endfor %}
+    </select></label>
+</form>
 
 <section class="bl-panel">
   <div class="bl-panel-head"><h2 class="bl-panel-title">Coaching</h2>
@@ -104,7 +117,7 @@
 
 <section class="bl-panel">
   <div class="bl-panel-head"><h2 class="bl-panel-title">Transfers</h2></div>
-  <div data-desk-load="{{ url_for('jhsaa_desk_transfers', u=u, g=g) }}">
+  <div data-desk-load="{{ url_for('jhsaa_desk_transfers', u=u, g=g, group=group, district=district or none) }}">
     <p class="jh-desk-wait">Loading transfer candidates.</p>
   </div>
 </section>

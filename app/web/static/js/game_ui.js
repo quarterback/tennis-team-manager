@@ -223,7 +223,7 @@
       closeFrom(0);
       main.innerHTML = next.innerHTML;
       document.title = doc.title;
-      if (push) history.pushState({ jh: 1 }, '', url);
+      if (push) { markOriginal(); history.pushState({ jh: 1 }, '', url); }
       runScripts(main);
       initPage();
       main.classList.remove('jh-swapping');
@@ -260,7 +260,18 @@
     if (!instantForm(f) || el.hasAttribute('onchange')) return;
     swapTo(formUrl(f), true);
   });
-  window.addEventListener('popstate', function (e) { if (e.state && e.state.jh) location.reload(); });
+  // Back after an instant filter: the page the browser returns to was swapped
+  // in place, so its HTML no longer matches the URL. The first swap marks the
+  // ORIGINAL entry too (owner review 2026-12), and any marked entry reloads.
+  var swapped = false;
+  function markOriginal() {
+    if (swapped) return;
+    swapped = true;
+    if (!history.state || !history.state.jh) history.replaceState({ jh: 1 }, '', location.href);
+  }
+  window.addEventListener('popstate', function (e) {
+    if ((e.state && e.state.jh) || swapped) location.reload();
+  });
 
   /* ---------------------------------------------------------- 4. desk -- */
   function loadPanel(box, url) {
@@ -274,7 +285,39 @@
     }).catch(function () { box.innerHTML = '<p class="jh-desk-wait">The candidates could not load. Reload the page to try again.</p>'; });
   }
 
+  // The college desk's misplaced-players batch: only checked rows submit a
+  // destination, as `dest_<pid>` (owner review 2026-12: the inputs carried the
+  // field name in data-name only, so the form posted nothing).
+  function bindCollegeMoves(box) {
+    var f = box.querySelector('[data-cdesk-moves]');
+    if (!f) return;
+    var count = f.querySelector('[data-cdesk-count]');
+    function recount() {
+      var n = f.querySelectorAll('[data-cdesk-check]:checked').length;
+      if (count) count.textContent = n + ' checked';
+    }
+    f.querySelectorAll('[data-cdesk-check]').forEach(function (c) { c.addEventListener('change', recount); });
+    f.querySelectorAll('[data-cdesk-dest]').forEach(function (inp) {
+      inp.addEventListener('input', function () {
+        var c = inp.closest('tr').querySelector('[data-cdesk-check]');
+        if (c && inp.value.trim()) { c.checked = true; recount(); }
+      });
+    });
+    f.addEventListener('submit', function (e) {
+      var n = 0;
+      f.querySelectorAll('tr').forEach(function (row) {
+        var c = row.querySelector('[data-cdesk-check]'), inp = row.querySelector('[data-cdesk-dest]');
+        if (!c || !inp) return;
+        if (c.checked && inp.value.trim()) { inp.name = inp.dataset.name; n++; }
+        else inp.removeAttribute('name');
+      });
+      if (!n) e.preventDefault();
+    });
+    recount();
+  }
+
   function bindDesk(box) {
+    bindCollegeMoves(box);
     var g = scopeG();
     var count = box.querySelector('[data-desk-count]');
     function recount() {

@@ -4,6 +4,7 @@
    player. Ratings stay behind the Ratings switch (`.jh-scout`). #}
 <form class="jh-desk-filter" method="get" action="{{ url_for('jhsaa_desk_transfers') }}" data-desk-filter>
   <input type="hidden" name="u" value="{{ u }}"><input type="hidden" name="g" value="{{ g }}">
+  <input type="hidden" name="group" value="{{ group }}"><input type="hidden" name="district" value="{{ district }}">
   <label>Grade
     <select name="grade">{% for gr in grades %}<option value="{{ gr }}"{{ ' selected' if gr|string == grade|string }}>{{ gr if gr == 'All' else gr ~ 'th' }}</option>{% endfor %}</select>
   </label>

@@ -1800,3 +1800,5 @@ td.jh-leader { font-weight: 800; color: var(--text-primary); }
 .jh-dirtbl tr[hidden] { display: none; }
 .jh-dirtbl td { padding-top: 4px; padding-bottom: 4px; }
 .jh-dirtbl td { vertical-align: middle; }
+.jh-desk-scope { display: flex; gap: 12px; align-items: center; margin: 0 0 12px; font-size: var(--fs-caption); color: var(--text-secondary); }
+.jh-desk-scope label { display: inline-flex; gap: 8px; align-items: center; }
