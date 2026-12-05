@@ -2,7 +2,7 @@
 {% from "_pager.html" import pager %}
 {% block title %}Play to Clinch — CTA Rankings{% endblock %}
 {% block content %}
-{% set grid = '38px 48px minmax(120px,1fr) 58px 110px 62px 72px 70px 72px 90px 62px 62px' %}
+{% set grid = '38px 48px minmax(150px,1fr) 120px 104px 64px 64px 64px 56px 56px' %}
 {% set noun = 'freshmen' if scope == 'newcomer' else 'players' if mode == 'singles' else 'pairs' if mode == 'doubles' else 'programs' %}
 
 <form method="get">
@@ -102,7 +102,7 @@
   <div class="bl-panel rk-region">
     <div class="bl-panel-head"><span class="bl-panel-title">{{ region }}</span></div>
     <div class="bl-tablescroll">
-      <div class="bl-table" style="--bl-grid-cols: 34px minmax(150px,1.5fr) {% if view != 'teams' %}minmax(100px,1fr) {% endif %}52px 58px 60px; min-width:0">
+      <div class="bl-table bl-dense" style="--bl-grid-cols: 34px minmax(150px,1.5fr) {% if view != 'teams' %}minmax(100px,1fr) {% endif %}52px 58px 60px; min-width:0">
         <div class="bl-thead">
           <span class="bl-th">RGN</span>
           <span class="bl-th">{{ 'SCHOOL' if view == 'teams' else 'PLAYER' if view == 'singles' else 'PAIR' }}</span>
@@ -135,7 +135,7 @@
 {# Archived final rankings, national / newcomer — the frozen board, no pagination. #}
 <div class="bl-container">
   <div class="bl-tablescroll">
-    <div class="bl-table" style="--bl-grid-cols: 40px minmax(170px,1.5fr) {% if view != 'teams' %}minmax(120px,1fr) {% endif %}64px {% if view == 'singles' %}56px {% endif %}{% if scope == 'newcomer' %}56px {% endif %}66px 84px">
+    <div class="bl-table bl-dense" style="--bl-grid-cols: 40px minmax(170px,1.5fr) {% if view != 'teams' %}minmax(120px,1fr) {% endif %}64px {% if view == 'singles' %}56px {% endif %}{% if scope == 'newcomer' %}56px {% endif %}66px 84px">
       <div class="bl-thead">
         <span class="bl-th">RK</span>
         <span class="bl-th">{{ 'SCHOOL' if view == 'teams' else 'PLAYER' if view == 'singles' else 'PAIR' }}</span>
@@ -173,18 +173,18 @@
 {% elif mode == 'teams' %}
 <div class="bl-container">
   <div class="bl-tablescroll">
-    <div class="bl-table" style="--bl-grid-cols: {{ grid }}">
+    <div class="bl-table bl-dense" style="--bl-grid-cols: {{ grid }}">
       <div class="bl-thead">
         <span class="bl-th">RK <span class="caret">▴▾</span></span>
         <span class="bl-th num" title="Week-to-week movement in the top-25 poll">MOV</span>
         <span class="bl-th">SCHOOL <span class="caret">▴▾</span></span>
-        <span class="bl-th">CONF RK</span>
+        {# Conference rank rides with the conference, conference record with the
+           record (owner brief 2026-12: a value travels with its context). #}
         <span class="bl-th">CONFERENCE</span>
         <span class="bl-th">RECORD</span>
-        <span class="bl-th num" title="CTA ranking points: best-10 win quality, dragged by losses, +10% road wins">POINTS</span>
-        <span class="bl-th">CONF REC</span>
-        <span class="bl-th num" title="Top-6 roster strength, UTR-style Power 6">POWER 6</span>
-        <span class="bl-th num">POWER INDEX <span class="caret">▴▾</span></span>
+        <span class="bl-th num">POINTS</span>
+        <span class="bl-th num">POWER 6</span>
+        <span class="bl-th num">PI <span class="caret">▴▾</span></span>
         <span class="bl-th num">APR <span class="caret">▴▾</span></span>
         <span class="bl-th num">FQI</span>
       </div>
@@ -193,11 +193,9 @@
         <span class="bl-rank {{ r.rank_class }}">{{ r.rk }}</span>
         <span class="bl-cell-num">{{ movement(r) }}</span>
         <a class="bl-school" href="{{ url_for('teams', school=r.school, u=u) }}">{{ r.school | team_logo }}{{ r.school }}</a>
-        <span class="bl-confrk {{ r.confrk_class }}">{{ r.cr }}</span>
-        <span class="bl-conf">{{ r.conf_abbr }}</span>
-        <span class="bl-rec">{{ r.rec }}</span>
-        <span class="bl-cell-num"><span class="bl-stat power">{{ '%.2f'|format(r.points) }}</span></span>
-        <span class="bl-crec">{{ r.crec }}</span>
+        <span class="bl-conf">{{ r.conf_abbr }}{% if r.cr %}<span class="ctx {{ r.confrk_class }}">No. {{ r.cr }}</span>{% endif %}</span>
+        <span><span class="bl-rec">{{ r.rec }}</span>{% if r.crec != '0-0' %}<span class="ctx">{{ r.crec }} conf</span>{% endif %}</span>
+        <span class="bl-cell-num"><span class="bl-stat power">{{ '%.1f'|format(r.points) }}</span></span>
         <span class="bl-cell-num"><span class="bl-stat">{{ '%.1f'|format(r.p6) }}</span></span>
         <span class="bl-cell-num"><span class="bl-stat">{{ r.fmt(r.pi) }}</span></span>
         <span class="bl-cell-num"><span class="bl-stat {{ r.apr_kind }}">{{ r.fmt(r.apr) }}</span></span>
@@ -214,7 +212,7 @@
   <div class="bl-panel rk-region">
     <div class="bl-panel-head"><span class="bl-panel-title">{{ region }}</span></div>
     <div class="bl-tablescroll">
-      <div class="bl-table" style="--bl-grid-cols: 34px 44px minmax(120px,1fr) 52px 66px 62px 64px; min-width:0">
+      <div class="bl-table bl-dense" style="--bl-grid-cols: 34px 44px minmax(120px,1fr) 52px 66px 62px 64px; min-width:0">
         <div class="bl-thead">
           <span class="bl-th">RGN</span><span class="bl-th num">MOV</span><span class="bl-th">SCHOOL</span>
           <span class="bl-th num" title="National rank">NATL</span><span class="bl-th">CONF</span>
@@ -243,7 +241,7 @@
   <div class="bl-panel rk-region">
     <div class="bl-panel-head"><span class="bl-panel-title">{{ region }}</span></div>
     <div class="bl-tablescroll">
-      <div class="bl-table" style="--bl-grid-cols: 34px minmax(150px,1.5fr) minmax(100px,1fr) 52px 58px 60px; min-width:0">
+      <div class="bl-table bl-dense" style="--bl-grid-cols: 34px minmax(150px,1.5fr) minmax(100px,1fr) 52px 58px 60px; min-width:0">
         <div class="bl-thead">
           <span class="bl-th">RGN</span><span class="bl-th">{{ 'PLAYER' if mode == 'singles' else 'PAIR' }}</span>
           <span class="bl-th">SCHOOL</span><span class="bl-th num" title="National rank">NATL</span>
@@ -273,7 +271,7 @@
    themselves with the national singles rank carried in the NATL column. #}
 <div class="bl-container">
   <div class="bl-tablescroll">
-    <div class="bl-table" style="--bl-grid-cols: 40px minmax(170px,1.5fr) minmax(120px,1fr) 88px 56px 66px 56px 84px">
+    <div class="bl-table bl-dense" style="--bl-grid-cols: 40px minmax(170px,1.5fr) minmax(120px,1fr) 88px 56px 66px 56px 84px">
       <div class="bl-thead">
         <span class="bl-th">RK</span><span class="bl-th">PLAYER</span><span class="bl-th">SCHOOL</span>
         <span class="bl-th">CONF</span><span class="bl-th">CLASS</span><span class="bl-th">RECORD</span>
@@ -299,7 +297,7 @@
 {% elif mode == 'singles' %}
 <div class="bl-container">
   <div class="bl-tablescroll">
-    <div class="bl-table" style="--bl-grid-cols: 40px minmax(170px,1.5fr) minmax(120px,1fr) 88px 66px 84px">
+    <div class="bl-table bl-dense" style="--bl-grid-cols: 40px minmax(170px,1.5fr) minmax(120px,1fr) 88px 66px 84px">
       <div class="bl-thead">
         <span class="bl-th">RK</span><span class="bl-th">PLAYER</span><span class="bl-th">SCHOOL</span>
         <span class="bl-th">CONF</span><span class="bl-th">RECORD</span>
@@ -322,7 +320,7 @@
 {% else %}
 <div class="bl-container">
   <div class="bl-tablescroll">
-    <div class="bl-table" style="--bl-grid-cols: 40px minmax(220px,1.7fr) minmax(110px,1fr) 88px 66px 84px">
+    <div class="bl-table bl-dense" style="--bl-grid-cols: 40px minmax(220px,1.7fr) minmax(110px,1fr) 88px 66px 84px">
       <div class="bl-thead">
         <span class="bl-th">RK</span><span class="bl-th">PAIR</span><span class="bl-th">SCHOOL</span>
         <span class="bl-th">CONF</span><span class="bl-th">RECORD</span>

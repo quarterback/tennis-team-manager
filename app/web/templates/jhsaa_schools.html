@@ -4,8 +4,7 @@
 {% from "_jhsaa_graphics.html" import finish_bars %}
 {% block content %}
 
-{{ jh_header(view.scope, u, 'schools', 'Schools',
-             "Every program in the association, grouped by county or by classification and league.",
+{{ jh_header(view.scope, u, 'schools', 'Schools', '',
              [('Programs', view.total), ('Counties', view.counties)]) }}
 
 <div class="jh-shell">
@@ -40,51 +39,33 @@
         {% for sub in sec.subs %}
         <div data-sub>
           {% if sub.key %}<div class="jh-modsplit" data-subhead>{{ sub.key }}</div>{% endif %}
-          <div class="jh-dirgrid">
+          {# One aligned table per group (owner brief 2026-12): the card grid wrapped
+             a season's line across three lines and could not be compared down a
+             column. ‼️ A row never repeats its own heading: no county column under
+             a county, no class or league under a class-and-league heading. #}
+          <table class="ov-tbl ov-long jh-dirtbl">
+            <thead><tr><th>Program</th><th>Town</th>
+              {% if view.mode != 'class' %}<th>Class</th><th>League</th>{% endif %}
+              <th>Last {{ trend_n }}</th><th class="num">Record</th><th class="num">Rank</th><th>State finish</th></tr></thead>
+            <tbody>
             {% for r in sub.rows %}
-            {# ‼️ A row is data-q'd for the filter and nothing else keys on it. The
-               link carries no year: a directory is a fact about the association,
-               and the program page opens on the season the world is in. #}
-            <a class="jh-dirrow" data-q="{{ r.q }}"
-               href="{{ url_for('jhsaa_school', school=r.name, u=u, g=view.gender) }}">
-              {{ r.mark|safe }}
-              <span class="bd">
-                <span class="n">{{ r.name }}</span>
-                {# ‼️ A ROW NEVER REPEATS ITS OWN HEADING. Grouped by county, every row
-                   would end "· Antler" under a heading that says Antler; grouped by
-                   class, every chip would say 9A under a 9A heading. Both read as data
-                   and carry none. #}
-                {# An affiliate's `county` is internal clustering geography only
-                   (see School.state) and must never render -- its `where`
-                   already carries its real city/state. #}
-                <span class="s">{{ r.where }}{% if r.county and not r.state and view.mode != 'county' %} · {{ r.county }}{% endif %}</span>
-                {% set ls = latest.get(r.name) %}
-                {% if ls %}
-                <span class="jh-dirnow">
-                  {{ finish_bars(trends.get(r.name, []), w=5, gap=1, h=14) }}
-                  <b>{{ ls.record }}</b>
-                  {% if ls.state_rank %}<span>No. {{ ls.state_rank }}</span>{% endif %}
-                  {% if ls.toc_finish or ls.state_finish %}<span>{{ ls.toc_finish or ls.state_finish }}</span>{% endif %}
-                </span>
-                {% endif %}
-              </span>
-              <span class="rt">
-                {# The chip is the class the program COMPETES in (`group`), which is not
-                   always its enrollment class — a play-up moves `group` alone, so the
-                   chip is kept in class mode for exactly those rows: the heading is
-                   then telling you something the enrollment does not. The title carries
-                   the enrollment behind both. #}
-                {% if view.mode != 'class' or r.plays_up %}
-                <span class="jh-chip c-{{ r.group|replace(' ','') }}"
-                      title="{{ r.enrollment }} students{% if r.private %} · private{% endif %}{% if r.plays_up %} · plays up from {{ r.classification }}{% endif %}">{{ r.group }}{% if r.plays_up %} ↑{% endif %}</span>
-                {% endif %}
-                {# Under a league sub-heading the league is already on screen — the
-                   row would be repeating the row above it. #}
-                {% if view.mode != 'class' %}<span class="lg">{{ r.district }}</span>{% endif %}
-              </span>
-            </a>
+            {% set ls = latest.get(r.name) %}
+            <tr class="jh-dirtr" data-q="{{ r.q }}">
+              <td class="nm"><span class="jh-schoolcell">{{ r.mark|safe }}<a href="{{ url_for('jhsaa_school', school=r.name, u=u, g=view.gender) }}">{{ r.name }}</a>
+                {% if view.mode == 'class' and r.plays_up %}<span class="jh-chip ghost">plays up from {{ r.classification }}</span>{% endif %}</span></td>
+              <td class="ctx">{{ r.where }}{% if r.county and not r.state and view.mode != 'county' %} · {{ r.county }}{% endif %}</td>
+              {% if view.mode != 'class' %}
+              <td><span class="jh-chip c-{{ r.group|replace(' ','') }}">{{ r.group }}{% if r.plays_up %} ↑{% endif %}</span></td>
+              <td class="ctx">{{ r.district }}</td>
+              {% endif %}
+              <td>{{ finish_bars(trends.get(r.name, []), w=6, gap=2, h=16) }}</td>
+              <td class="num">{{ ls.record if ls else '–' }}</td>
+              <td class="num">{{ ls.state_rank if ls and ls.state_rank else '–' }}</td>
+              <td>{% if ls and (ls.toc_finish or ls.state_finish) %}<span class="{{ 'exc gold' if ls.champion or ls.toc_champion }}">{{ ls.toc_finish or ls.state_finish }}</span>{% else %}<span class="ctx">–</span>{% endif %}</td>
+            </tr>
             {% endfor %}
-          </div>
+            </tbody>
+          </table>
         </div>
         {% endfor %}
       </div>
@@ -102,7 +83,7 @@
   var count = document.getElementById('jh-dircount');
   var none = document.getElementById('jh-dirnone');
   if (!box || !find) return;
-  var rows = Array.prototype.slice.call(box.querySelectorAll('.jh-dirrow'));
+  var rows = Array.prototype.slice.call(box.querySelectorAll('.jh-dirtr'));
   var secs = Array.prototype.slice.call(box.querySelectorAll('[data-sec]'));
 
   function apply() {
@@ -119,7 +100,7 @@
     secs.forEach(function (sec) {
       var n = 0;
       sec.querySelectorAll('[data-sub]').forEach(function (sub) {
-        var k = sub.querySelectorAll('.jh-dirrow:not([hidden])').length;
+        var k = sub.querySelectorAll('.jh-dirtr:not([hidden])').length;
         sub.hidden = !k;
         n += k;
       });

@@ -42,10 +42,9 @@
     <h2 class="hl">{{ s.headline }}</h2>
     {% if s.dek %}<p class="dek">{{ s.dek }}</p>{% endif %}
   </div>
-  <div class="stat">
-    {% if s.mark %}<span class="mk">{{ s.mark|safe }}</span>{% endif %}
-    <span class="n">{{ s.stat }}</span><span class="l">{{ s.stat_label }}</span>
-  </div>
+  {# The headline already states its number ("went 45-0"), so the figure
+     column carries only the program's mark. #}
+  {% if s.mark %}<div class="stat"><span class="mk">{{ s.mark|safe }}</span></div>{% endif %}
 </a>
 {% endif %}
 
@@ -54,8 +53,7 @@
 <div class="jh-feed">
   {% for s in view.feed %}
   <a class="jh-story" href="{{ story_link(s) }}">
-    <div class="eyebrow">{{ gtag(s.gender) }}{% if s.group %}<span class="jh-chip c-{{ s.group|replace(' ','') }}">{{ s.group|jh_group_short }}</span>{% endif %}
-      <span class="stat"><span class="n">{{ s.stat }}</span><span class="l">{{ s.stat_label }}</span></span></div>
+    <div class="eyebrow">{{ gtag(s.gender) }}{% if s.group %}<span class="jh-chip c-{{ s.group|replace(' ','') }}">{{ s.group|jh_group_short }}</span>{% endif %}</div>
     <h3 class="hl">{{ s.headline }}</h3>
     {% if s.dek %}<p class="dek">{{ s.dek }}</p>{% endif %}
   </a>
@@ -69,17 +67,22 @@
     <div class="bl-panel-head"><span class="bl-panel-title">Players of the Year</span>
       <a class="bl-panel-meta" href="{{ url_for('jhsaa_honors', u=u, g=view.gender, year=view.scope.pin) }}">honors →</a></div>
     <div class="bl-panel-body" style="padding:0">
-      {% for r in view.players %}
-      <div class="jh-poyrow">
-        {{ gtag(r.gender) }}<span class="jh-chip c-{{ r.group|replace(' ','') }}">{{ r.group|jh_group_short }}</span>
-        <span class="mk">{{ r.mark|safe }}</span>
-        <span class="bd">
-          <span class="n">{% for nm in r.names %}{{ jh_player(nm, r.school, r.pids[loop.index0], u, r.gender) }}{% if r.grades|length > loop.index0 and r.grades[loop.index0] %}<span class="jh-gr{{ ' u' if r.grades[loop.index0]|int != 12 }}">({{ r.grades[loop.index0] }})</span>{% endif %}{% if not loop.last %} / {% endif %}{% endfor %}</span>
-          <span class="s">{{ r.school }}</span>
-        </span>
-        <span class="v">{{ r.record }}</span>
-      </div>
-      {% endfor %}
+      <table class="ov-tbl jh-poytbl">
+        <thead><tr><th>Class</th><th>Girls</th><th class="num">W-L</th><th>Boys</th><th class="num">W-L</th></tr></thead>
+        <tbody>
+        {% for row in view.poy_rows %}
+        <tr><td><span class="jh-chip c-{{ row.group|replace(' ','') }}">{{ row.group|jh_group_short }}</span></td>
+          {% for gg in ('girls', 'boys') %}{% set r = row[gg] %}
+          {% if r %}
+          <td class="nm">{% for nm in r.names %}{{ jh_player(nm, r.school, r.pids[loop.index0], u, r.gender) }}{% if r.grades|length > loop.index0 and r.grades[loop.index0] %}<span class="jh-gr{{ ' u' if r.grades[loop.index0]|int != 12 }}">({{ r.grades[loop.index0] }})</span>{% endif %}{% if not loop.last %} / {% endif %}{% endfor %}
+            <span class="ctx">{{ r.school }}</span></td>
+          <td class="num">{{ r.record }}</td>
+          {% else %}<td class="ctx">None named</td><td></td>{% endif %}
+          {% endfor %}
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
       {% if view.freshmen %}
       <div class="jh-desk-sub">Freshman No. 1 champions</div>
       {% for s in view.freshmen %}
@@ -103,7 +106,6 @@
           {{ gtag(s.gender) }}{% if s.group %}<span class="jh-chip c-{{ s.group|replace(' ','') }}">{{ s.group|jh_group_short }}</span>{% endif %}
           {% if s.mark %}<span class="mk">{{ s.mark|safe }}</span>{% endif %}
           <span class="bd"><span class="n">{{ s.headline }}</span><span class="s">{{ s.dek }}</span></span>
-          <span class="v">{{ s.stat }}</span>
         </a>
         {% else %}
         <p class="jh-empty">Nothing this season cleared the bar.</p>

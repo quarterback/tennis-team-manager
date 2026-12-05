@@ -1637,8 +1637,8 @@ body.jhx-panel-open .jhx-bar-inner { padding-right: min(400px, 100vw); }
 }
 
 /* ============================================================
-   THE DENSITY PASS (owner, 2026-12) — search button, hover cards, compare
-   tray, search palette, the desk, and the word-sized graphics.
+   THE DENSITY PASS (owner, 2026-12): search button, hover cards (dense lists only),
+   search palette, the desk, and the word-sized graphics.
    A win is a filled mark and a loss a hollow one, so the two differ in shape
    and lightness and never by hue alone.
    ============================================================ */
@@ -1666,12 +1666,6 @@ body.jhx-panel-open .jhx-bar-inner { padding-right: min(400px, 100vw); }
 .jh-card .nm:hover { text-decoration: underline; }
 .jh-card .sub { color: var(--text-secondary); margin-top: 2px; }
 .jh-card .sub a { color: var(--text-link); text-decoration: none; }
-.jh-card .pin {
-  flex: 0 0 auto; font: inherit; font-size: var(--fs-caption); font-weight: 700; cursor: pointer;
-  border: 1px solid var(--border-default); background: transparent; color: var(--text-secondary);
-  border-radius: var(--radius-sm); padding: 4px 10px; min-height: 30px;
-}
-.jh-card .pin:hover { color: var(--text-primary); background: var(--surface-hover); }
 .jh-card .now { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; color: var(--text-secondary); }
 .jh-card .now .rec { font-family: var(--font-display); font-size: var(--fs-display-s); color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .jh-card .spark { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-end; }
@@ -1682,29 +1676,6 @@ body.jhx-panel-open .jhx-bar-inner { padding-right: min(400px, 100vw); }
 .jh-card .led > div { padding: 2px 0; color: var(--text-secondary); }
 .jh-card .led .y { color: var(--text-muted); font-variant-numeric: tabular-nums; display: inline-block; min-width: 3.2em; }
 .jh-card .led .m { color: var(--text-muted); }
-
-/* ---- compare tray ---- */
-body.jh-has-tray .fm-content { padding-bottom: 260px; }
-.jh-tray {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 8500;
-  background: var(--surface-sunken, var(--surface-2)); border-top: 1px solid var(--border-strong);
-}
-.jh-tray-bar { display: flex; gap: 10px; align-items: center; padding: 6px 16px; }
-.jh-tray-bar button {
-  font: inherit; font-size: var(--fs-caption); font-weight: 700; cursor: pointer; min-height: 32px;
-  border: 1px solid var(--border-default); background: var(--surface-card); color: var(--text-primary);
-  border-radius: var(--radius-sm); padding: 4px 12px;
-}
-.jh-tray-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 0 16px 12px; max-height: 240px; overflow: auto; }
-.jh-tray.collapsed .jh-tray-cards { display: none; }
-body.jh-has-tray:has(.jh-tray.collapsed) .fm-content { padding-bottom: 56px; }
-.jh-tray-slot { position: relative; background: var(--surface-card); border: 1px solid var(--border-default); border-radius: var(--radius-md); font-size: var(--fs-caption); }
-.jh-tray-x {
-  position: absolute; top: 8px; right: 8px; z-index: 1; font: inherit; font-size: var(--fs-micro); cursor: pointer;
-  border: 1px solid var(--border-default); background: var(--surface-card); color: var(--text-secondary);
-  border-radius: var(--radius-sm); padding: 2px 8px; min-height: 28px;
-}
-@media (max-width: 900px) { .jh-tray-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---- search palette ---- */
 .jh-palette { position: fixed; inset: 0; z-index: 9500; background: color-mix(in oklab, var(--ink) 40%, transparent); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
@@ -1809,3 +1780,23 @@ td.jh-leader { font-weight: 800; color: var(--text-primary); }
 .jh-deskscope .ct { color: var(--text-muted); font-size: var(--fs-caption); }
 .jh-crest-mini { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; color: var(--text-inverse); font-size: 11px; font-weight: 800; }
 .bl-scorehdr .tform { margin-top: 6px; }
+.jh-trendcell { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.jh-trendcell .lt { font-size: var(--fs-caption); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.jh-trendcell .lt.muted { color: var(--text-muted); }
+/* Players of the Year as a class table (owner brief 2026-12). */
+.jh-poytbl .nm .ctx { display: block; }
+.jh-poytbl td { vertical-align: top; }
+/* Column definitions on a comparative table: one closed note, not paragraphs. */
+.jh-colnotes { padding: 8px 13px; font-size: var(--fs-caption); color: var(--text-secondary); }
+.jh-colnotes summary { cursor: pointer; font-weight: 700; color: var(--text-secondary); }
+.jh-colnotes dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 8px 0 2px; }
+.jh-colnotes dt { font-weight: 700; color: var(--text-primary); }
+.jh-colnotes dd { margin: 0; }
+/* The schools directory as tables (owner brief 2026-12). */
+.jh-dirtbl { margin: 0 0 4px; }
+.jh-dirtbl .jh-schoolcell { display: inline-flex; align-items: center; gap: 6px; }
+.jh-dirtbl td { white-space: nowrap; }
+.jh-dirtbl td.nm { white-space: normal; }
+.jh-dirtbl tr[hidden] { display: none; }
+.jh-dirtbl td { padding-top: 4px; padding-bottom: 4px; }
+.jh-dirtbl td { vertical-align: middle; }

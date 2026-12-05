@@ -74,7 +74,8 @@ def test_a_school_card_renders_without_an_archive(client, a_school):
     r = client.get(f"/jhsaa/card/school/{a_school}?g=boys")
     assert r.status_code == 200
     html = r.get_data(as_text=True)
-    assert a_school in html and "data-card-root" in html and "data-pin" in html
+    assert a_school in html and 'class="jh-card"' in html
+    assert "data-pin" not in html, "the compare tray is gone (owner, 2026-12)"
     assert "<html" not in html.lower()
 
 
@@ -196,7 +197,8 @@ def test_a_college_team_card_renders(client):
     r = client.get(f"/card/team?u=D1-men&school={school}")
     assert r.status_code == 200
     html = r.get_data(as_text=True)
-    assert school in html and "data-card-root" in html and "<html" not in html.lower()
+    assert school in html and 'class="jh-card"' in html and "<html" not in html.lower()
+    assert "data-pin" not in html
 
 
 def test_an_unknown_college_team_card_is_a_404(client):

@@ -3,7 +3,7 @@
 {% from "_stars.html" import stars %}
 {% from "_jhsaa_alumni.html" import alum_table, alum_script %}
 {% from "_pager.html" import pager %}
-{% from "_jhsaa_graphics.html" import form_strip, road_path, finish_bars, pct_line %}
+{% from "_jhsaa_graphics.html" import form_strip, finish_bars %}
 {% block title %}{{ view.school }} — JHSAA{% endblock %}
 {% block content %}
 {% set t = view.history.totals %}
@@ -164,7 +164,6 @@
          postseason rows reached it and would paint every league dual as a road
          stage the moment this fell back. #}
       {% set rows = postseason if postseason else view.schedule[-6:] %}
-      {{ road_path(postseason) }}
       {% if rows %}
       <table class="jh-sched">
         {% for d in rows %}
@@ -250,18 +249,9 @@
     </div>
     {% endif %}
 
-    <div class="bl-panel">
-      <div class="bl-panel-head"><span class="bl-panel-title">All-time</span>
-        <a class="jh-hqmore" href="{{ hq_url('history') }}">History →</a></div>
-      <div class="jh-kv"><span class="k">Record</span><span class="v">{{ t.record }} · {{ '%.3f'|format(t.pct)|replace('0.', '.') }}</span></div>
-      <div class="jh-kv"><span class="k">State titles</span><span class="v">{{ t.state_titles }}{% if t.last_title %} <span class="s">last {{ t.last_title.season_year|cal }}</span>{% endif %}</span></div>
-      <div class="jh-kv"><span class="k">State trips</span><span class="v">{{ t.state_appearances }}</span></div>
-      <div class="jh-kv"><span class="k">District titles</span><span class="v">{{ t.district_titles }} <span class="s">of {{ t.seasons }}</span></span></div>
-      {% if t.best %}
-      <div class="jh-kv"><span class="k">Best season</span><span class="v">{{ t.best.toc_finish or t.best.state_finish }} <span class="s">{{ t.best.season_year|cal }} · {{ t.best.record }}</span></span></div>
-      {% endif %}
-      <div class="jh-kv"><span class="k">Individual state champs</span><span class="v">{{ view.history.individual_champions|length }}</span></div>
-    </div>
+    {# No All-time panel: the career strip under the identity block carries the
+       same fold on every tab (owner rule 2026-09), so a second copy here only
+       made the reader check that two sets of numbers agreed. #}
   </div>
 </div>
 

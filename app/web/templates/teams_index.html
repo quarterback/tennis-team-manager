@@ -1,56 +1,45 @@
 {% extends "base.html" %}
 {% from "_pager.html" import pager %}
+{% from "_ov.html" import mov %}
 {% block title %}Play to Clinch — Teams{% endblock %}
 {% block content %}
+{# THE TEAMS INDEX (owner brief 2026-12): each conference as one aligned
+   table, ordered by national rank, so a conference reads as a comparison
+   rather than a wall of cards. The division is the masthead's switch. #}
 <form method="get">
 <div class="bl-toolbar"><div class="bl-toolbar-inner">
-  <label class="bl-field"><span class="bl-field-label">Division</span>
-    <span class="bl-select-wrap"><select aria-label="Division and gender" class="bl-select" name="u" onchange="this.form.submit()" style="min-width:104px">
-      {% for val, d, g, lbl in universes %}<option value="{{ val }}"{% if val == u %} selected{% endif %}>{{ lbl }}</option>{% endfor %}
-    </select></span></label>
+  <input type="hidden" name="u" value="{{ u }}">
   <label class="bl-field"><span class="bl-field-label">Conference</span>
     <span class="bl-select-wrap"><select aria-label="Conference" class="bl-select" name="conf" onchange="this.form.submit()" style="min-width:180px">
       {% for c in conferences %}<option{% if c == conf %} selected{% endif %}>{{ c }}</option>{% endfor %}
     </select></span></label>
-  <span style="font-size:16px;color:var(--text-muted)">{{ uni_label }} · {{ groups|length }} conference{{ '' if groups|length == 1 else 's' }}</span>
 </div></div>
 </form>
 
-<div class="bl-prose" style="max-width:none">
+<div class="ov-wrap ti-grid">
   {% for conf, teams in groups %}
-  <div class="bl-panel" style="margin-bottom:16px">
-    <div class="bl-panel-head">
-      <span class="bl-panel-title">{{ conf }}</span></div>
-    <div class="bl-confgrid">
+  {% set any_conf = teams|selectattr('crec', 'ne', '0-0')|list|length > 0 %}
+  <section class="ov-sec">
+    <h2>{{ conf }}<span class="meta">{{ teams|length }} programs</span></h2>
+    <table class="ov-tbl">
+      <thead><tr><th class="rkc">Natl</th><th class="mvc"></th><th>Program</th><th class="num">Record</th>{% if any_conf %}<th class="num">Conf</th>{% endif %}<th class="num">PI</th></tr></thead>
+      <tbody>
       {% for t in teams %}
-      <a class="bl-teamcard" href="{{ url_for('teams', school=t.school, u=u) }}">
-        {% set _logo = t.school | team_logo_src %}
-        {% if _logo %}<span class="bl-crest md" style="background:#fff;padding:4px"><img src="{{ _logo }}" alt="{{ t.school }}" style="width:100%;height:100%;object-fit:contain"></span>
-        {% else %}<span class="bl-crest md" style="background:{{ t.color }}">{{ t.abbr }}</span>{% endif %}
-        <span class="bl-teamcard-body">
-          <span class="bl-teamcard-name">{{ t.school }}</span>
-          <span class="bl-teamcard-meta">
-            <span>{{ t.rec }}</span>
-          </span>
-        </span>
-        <span class="bl-teamcard-pi"><span class="bl-th" style="font-size:12px">PWR</span>
-          <span class="bl-stat power">{{ "%.3f"|format(t.pi) }}</span></span>
-      </a>
+      <tr><td class="rkc">{{ t.rk }}</td><td class="mvc">{{ mov(t.move, t.move_kind) }}</td>
+        <td class="nm"><a href="{{ url_for('teams', school=t.school, u=u) }}">{{ t.school | team_logo }}{{ t.school }}</a></td>
+        <td class="num">{{ t.rec }}</td>
+        {% if any_conf %}<td class="num ctx">{{ t.crec }}{% if t.cr %} · {{ t.cr }}{{ 'st' if t.cr == 1 else 'nd' if t.cr == 2 else 'rd' if t.cr == 3 else 'th' }}{% endif %}</td>{% endif %}
+        <td class="num">{{ ("%.3f"|format(t.pi))[1:] if t.pi < 1 else "%.3f"|format(t.pi) }}</td></tr>
       {% endfor %}
-    </div>
-  </div>
+      </tbody>
+    </table>
+  </section>
   {% endfor %}
-  <div style="padding:0 12px 12px">{{ pager(p, 'conferences') }}</div>
 </div>
+<div class="ov-wrap" style="padding-top:0">{{ pager(p, 'conferences') }}</div>
 
 <style>
-.bl-confgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;padding:12px}
-.bl-teamcard{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border-subtle);
-  border-radius:10px;text-decoration:none;color:inherit;background:var(--surface);transition:border-color .12s}
-.bl-teamcard:hover{border-color:var(--brand)}
-.bl-teamcard-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.bl-teamcard-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bl-teamcard-meta{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--text-muted)}
-.bl-teamcard-pi{text-align:right;display:flex;flex-direction:column;gap:1px}
+.ti-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 22px 28px; align-items: start; }
+.ti-grid .team-logo-img { height: 1.15em; margin-right: 6px; vertical-align: -0.2em; }
 </style>
 {% endblock %}

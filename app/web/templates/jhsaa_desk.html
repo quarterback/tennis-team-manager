@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_jhsaa.html" import jh_header, jh_tabs, jh_tabs_script %}
-{% from "_jhsaa_graphics.html" import finish_bars, pct_line %}
+{% from "_jhsaa_graphics.html" import finish_bars, trend_cell %}
 {% block title %}Desk — JHSAA{% endblock %}
 {% block content %}
 {# THE DESK (owner, 2026-12). Every decision the owner makes between seasons, on
@@ -31,7 +31,7 @@
     {% for r in outlook.open_heads %}
     <tr>
       <td><a href="{{ url_for('jhsaa_school', school=r.school, u=u, g=g) }}">{{ r.school }}</a> <span class="jh-chip c-{{ r.classification|replace(' ','') }}">{{ r.classification }}</span></td>
-      <td class="spark">{{ finish_bars(r.trend) }} {{ pct_line(r.trend, w=80) }}
+      <td class="spark">{{ finish_bars(r.trend) }}
         <span class="recs">{% for t in r.trend %}{{ t.record if t.played else '—' }}{{ ' · ' if not loop.last }}{% endfor %}</span></td>
       <td>
         <form method="post" action="{{ url_for('editor_jhsaa_coach') }}" class="jh-desk-act">
@@ -63,7 +63,7 @@
       <td><a href="{{ url_for('jhsaa_coach', coach_id=r.coach_id, u=u, g=g) }}">{{ r.name }}</a></td>
       <td><a href="{{ url_for('jhsaa_school', school=r.school, u=u, g=g) }}">{{ r.school }}</a> <span class="jh-chip c-{{ r.classification|replace(' ','') }}">{{ r.classification }}</span></td>
       <td class="num">{{ r.age }}</td><td class="num">{{ r.tenure }}</td>
-      <td class="spark">{{ finish_bars(r.trend) }} {{ pct_line(r.trend, w=80) }}</td>
+      <td class="spark">{{ trend_cell(r.trend) }}</td>
       <td>
         <form method="post" action="{{ url_for('editor_jhsaa_coach') }}" class="jh-desk-act">
           <input type="hidden" name="do" value="retire"><input type="hidden" name="coach_id" value="{{ r.coach_id }}">
@@ -90,7 +90,7 @@
       <td><a href="{{ url_for('jhsaa_coach', coach_id=r.coach_id, u=u, g=g) }}">{{ r.name }}</a></td>
       <td><a href="{{ url_for('jhsaa_school', school=r.school, u=u, g=g) }}">{{ r.school }}</a> <span class="jh-chip c-{{ r.classification|replace(' ','') }}">{{ r.classification }}</span></td>
       <td class="note">{{ r.note }}</td>
-      <td class="spark">{{ finish_bars(r.trend) }} {{ pct_line(r.trend, w=80) }}</td>
+      <td class="spark">{{ trend_cell(r.trend) }}</td>
     </tr>
     {% endfor %}
     </tbody>

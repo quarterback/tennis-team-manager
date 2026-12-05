@@ -556,12 +556,17 @@ def compile_desk(data: dict, feed: int = 6) -> dict:
         picked.append(s)
         if len(picked) >= feed:
             break
-    programs = [s for s in stories if s["desk"] == "programs"][:3]
+    # The desks list what the lead and the feed did not already say (owner
+    # brief 2026-12: one fact, one place on the page). Before, the Programs
+    # desk restated the top program stories word for word.
+    shown = {id(s) for s in ([lead] if lead else []) + picked}
+    programs = [s for s in stories if s["desk"] == "programs" and id(s) not in shown][:3]
+    freshmen = [s for s in stories if s["kind"] == "freshman_champ" and id(s) not in shown][:4]
     return {"year": data["year"], "season_year": data["season_year"],
             "genders": list(data["arcs"].keys()),
             "facts": facts(data), "lead": lead, "feed": picked,
             "players": players_desk(data), "programs": programs,
-            "freshmen": [s for s in stories if s["kind"] == "freshman_champ"][:4],
+            "freshmen": freshmen,
             "chart": chart(data),
             "all": stories}
 

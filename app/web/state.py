@@ -354,7 +354,9 @@ class LiveRow:
         return "muted" if self.fqi < 0.72 else "good"
 
     def fmt(self, v: float) -> str:
-        return f"{v:.4f}"
+        # Three places, the precision the ratings can actually separate teams
+        # at (owner brief 2026-12); a fourth digit was noise read as signal.
+        return f"{v:.3f}"
 
 
 def _ability(prog) -> float:
@@ -612,19 +614,78 @@ def dashboard_view(division: str, gender: str, seed: int = DEFAULT_SEED) -> dict
     champion = s["champion"] if s["phase"] == "complete" else None
 
     top = []
-    for r in rows[:10]:
+    for r in rows[:15]:
         abbr, color = crest(r.school)
         top.append({"row": r, "abbr": abbr, "color": color})
 
+    # The stage decides what the page leads with (owner brief 2026-12: prominence
+    # follows the season phase). Everything below is a fact the sim already
+    # recorded, filtered; nothing is scored or ranked by the page itself.
+    from app import worldconfig
+    w = world.load_world(seed) if world.exists(seed) else None
+    stage = (world_stage_key(w, [s["phase"]], [(division, gender)]) if w
+             else ("ita" if s["phase"] in ("ita_kickoff", "ita_indoor") else s["phase"]))
+    rank = {r.school: r.rk for r in rows}
+    POLL = 25
+
+    def _dual(d):
+        hw = d.get("winner") == 0
+        win, lose = (d["home"], d["away"]) if hw else (d["away"], d["home"])
+        wp, lp = ((d["home_points"], d["away_points"]) if hw
+                  else (d["away_points"], d["home_points"]))
+        wr, lr = rank.get(win, 999), rank.get(lose, 999)
+        return {"id": d["id"], "win": win, "lose": lose, "score": f"{wp}-{lp}",
+                "wr": wr if wr <= POLL else None, "lr": lr if lr <= POLL else None,
+                "upset": lr <= POLL and wr > lr + 10, "conf": bool(d.get("is_conf")),
+                "round": d.get("round")}
+
+    # The last slate played: every result with a ranked team in it, ranked
+    # meetings and upsets first, the rest by the better team's rank.
+    last = [_dual(d) for d in sm.recent_duals(sid) if d.get("status", "final") == "final"]
+    last = [x for x in last if x["wr"] or x["lr"]]
+    last.sort(key=lambda x: (not x["upset"], not (x["wr"] and x["lr"]),
+                             min(x["wr"] or 999, x["lr"] or 999)))
+    last_week = max((d["week"] for d in sm.recent_duals(sid)), default=None)
+
+    # What the next click plays: this week's duals with a ranked team in them.
+    nxt = []
+    if s["phase"] == "regular" and s["current_week"] <= s["total_weeks"]:
+        for d in sm.week_duals(sid, s["current_week"]):
+            if d["status"] == "final":
+                continue
+            hr, ar = rank.get(d["home"], 999), rank.get(d["away"], 999)
+            if min(hr, ar) <= POLL:
+                nxt.append({"id": d["id"], "home": d["home"], "away": d["away"],
+                            "hr": hr if hr <= POLL else None, "ar": ar if ar <= POLL else None,
+                            "conf": bool(d["is_conf"]), "both": max(hr, ar) <= POLL})
+        nxt.sort(key=lambda x: (not x["both"], min(x["hr"] or 999, x["ar"] or 999)))
+
+    # Poll movement: who entered and who moved most, only once there is a week
+    # to compare against.
+    entered = [r.school for r in rows[:POLL] if r.move is None]
+    climbers = sorted((r for r in rows[:POLL] if r.move), key=lambda r: -abs(r.move))[:4]
+
+    bubble = (sm.bubble_watch(sid) if stage in ("regular", "conf_tournaments", "selection")
+              and s["current_week"] > s["total_weeks"] // 2 else None)
+
     return {
         "top_programs": top,
-        "leaders": leaders,
+        "leaders": leaders[:8],
         "top_seeds": top_seeds,
         "champion": champion,
         "n_programs": len(rows),
         "n_conferences": len(div.conferences),
         "n_players": len(pidx),
         "phase": s["phase"],
+        "stage": stage, "stage_label": STAGE_LABELS.get(
+            "offseason" if stage == "pro_offseason" else stage, stage.replace("_", " ").title()),
+        "week": s["current_week"], "total_weeks": s["total_weeks"],
+        "last": last[:10], "last_n": len(last), "last_week": last_week,
+        "next": nxt[:10], "next_n": len(nxt),
+        "entered": entered, "climbers": [{"school": r.school, "move": r.move, "rk": r.rk}
+                                         for r in climbers],
+        "bubble": bubble,
+        "user_school": (worldconfig.user_program() or {}).get("school"),
     }
 
 
@@ -2564,7 +2625,8 @@ def teams_by_conference(division: str, gender: str, conf_filter: str = "All"):
         abbr, color = crest(r.school)
         groups.setdefault(r.conf, []).append(
             {"school": r.school, "abbr": abbr, "color": color, "pi": r.pi,
-             "rec": r.rec, "tier": r.tier})
+             "rec": r.rec, "tier": r.tier, "rk": r.rk, "crec": r.crec, "cr": r.cr,
+             "move": r.move, "move_kind": r.move_kind, "abbr_conf": r.conf_abbr})
     return sorted(groups.items())
 
 
@@ -3203,7 +3265,13 @@ def world_hub(seed: int = DEFAULT_SEED):
         divisions.append({
             "u": val, "label": label, "phase": s["phase"],
             "week": s["current_week"], "total": s["total_weeks"],
-            "top": sm.national_top(sid, 4), "champion": champ,
+            # The same ranking the Rankings page and the dashboard show (ITA team
+            # points, ability order before any result), so a team holds one rank
+            # everywhere; national_top orders by Power Index and disagreed.
+            "top": [{"rk": r.rk, "school": r.school, "rec": r.rec, "move": r.move,
+                     "move_kind": r.move_kind, "conf": r.conf_abbr}
+                    for r in ranking_rows(division, gender, seed)[:5]],
+            "champion": champ,
         })
     # Every universe runs on the one world clock. More than one position here means
     # the save desynced (something stepped a universe on its own), which makes the
@@ -4336,8 +4404,14 @@ def jhsaa_front_view(seed: int, gender: str, year: int | None = None) -> dict:
             s["mark"] = deco(s)
     for r in page["players"]:
         r["mark"] = _jh_deco(schools.get(r["gender"], {}), r["school"], 28)["mark"]
+    # One row per class, girls and boys side by side: the same 26 honours in
+    # half the height, and the two genders read across instead of down.
+    by: dict = {}
+    for r in page["players"]:
+        by.setdefault(r["group"], {})[r["gender"]] = r
+    poy_rows = [{"group": gp, **by[gp]} for gp in jh.GROUPS if gp in by]
     return {"ready": True, "gender": g, "year": yr, "years": years,
-            "groups": list(jh.GROUPS), "scope": scope, **page}
+            "groups": list(jh.GROUPS), "scope": scope, "poy_rows": poy_rows, **page}
 
 
 def jhsaa_paper_view(seed: int, gender: str, year: int | None = None,

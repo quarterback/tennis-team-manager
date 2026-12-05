@@ -89,7 +89,7 @@
 {%- endif -%}
 {%- endmacro %}
 
-{# A dual's flights in card order, each coloured by who won it. `lines` items
+{# A dual's flights in lineup order, each coloured by who won it. `lines` items
    carry slot and the winning side (0 home / 1 away), `home` names the side the
    strip is read from. #}
 {% macro flight_strip(cells) -%}
@@ -98,4 +98,11 @@
   {%- for c in cells %}<span class="{{ 'h' if c.home_won else 'a' }}" title="{{ c.slot }}: {{ c.score }}">{{ c.slot }}</span>{% endfor -%}
 </div>
 {%- endif -%}
+{%- endmacro %}
+
+{# The bars plus the newest season in words, so the fact a row is read for is
+   never only in a tooltip. One graphic, one line of text, nothing repeated. #}
+{% macro trend_cell(trend) -%}
+{%- set last = (trend|selectattr('played')|list or [none])[-1] if trend else none -%}
+<span class="jh-trendcell">{{ finish_bars(trend) }}{% if last %}<span class="lt">{{ last.record }}{% if last.finish or last.state_finish %} · {{ last.finish or last.state_finish }}{% endif %}</span>{% else %}<span class="lt muted">No recent season</span>{% endif %}</span>
 {%- endmacro %}

@@ -255,9 +255,9 @@ def test_the_directory_lists_every_program(warm_client, mode):
     import re
     from app import jhsaa as jh
     html = warm_client.get(f"/jhsaa/schools?g=boys&mode={mode}").get_data(as_text=True)
-    assert html.count('class="jh-dirrow"') == len(jh.load_schools("boys"))
+    assert html.count('class="jh-dirtr"') == len(jh.load_schools("boys"))
     # and the rows are LINKS to program pages, not inert text
-    assert re.search(r'class="jh-dirrow"[^>]*href="/jhsaa/school/', html, re.S) or \
+    assert re.search(r'class="jh-dirtr"[^>]*href="/jhsaa/school/', html, re.S) or \
         'href="/jhsaa/school/' in html
 
 

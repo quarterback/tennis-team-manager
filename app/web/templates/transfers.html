@@ -6,10 +6,8 @@
 
 <form method="get">
 <div class="bl-toolbar"><div class="bl-toolbar-inner">
-  <label class="bl-field"><span class="bl-field-label">Division</span>
-    <span class="bl-select-wrap"><select aria-label="Division and gender" class="bl-select" name="u" onchange="this.form.submit()" style="min-width:104px">
-      {% for val, d, g, lbl in universes %}<option value="{{ val }}"{% if val == u %} selected{% endif %}>{{ lbl }}</option>{% endfor %}
-    </select></span></label>
+  {# The division is the masthead's universe switch. #}
+  <input type="hidden" name="u" value="{{ u }}">
   {% if tp.years %}
   <label class="bl-field"><span class="bl-field-label">Off-season</span>
     <span class="bl-select-wrap"><select aria-label="Season" class="bl-select" name="year" onchange="this.form.submit()" style="min-width:120px">
@@ -32,7 +30,7 @@
 </div></div>
 {% else %}
 <div class="bl-container"><div class="bl-tablescroll">
-  <div class="bl-table" style="--bl-grid-cols: 56px minmax(150px,1.3fr) 56px 52px minmax(120px,1fr) 28px minmax(120px,1fr)">
+  <div class="bl-table bl-dense" style="--bl-grid-cols: 56px minmax(150px,1.3fr) 56px 52px minmax(120px,1fr) 28px minmax(120px,1fr)">
     <div class="bl-thead">
       <span class="bl-th">YEAR</span><span class="bl-th">PLAYER</span><span class="bl-th num">STR</span>
       <span class="bl-th">CLASS</span><span class="bl-th">FROM</span><span class="bl-th"></span><span class="bl-th">TO</span>

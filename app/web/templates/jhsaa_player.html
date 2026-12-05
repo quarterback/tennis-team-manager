@@ -9,7 +9,7 @@
 {# An affiliate's real geography is city, state — see School.state. #}
 {{ jh_header(view.scope, u, 'state', view.name,
              view.school ~ ' · ' ~ (view.locality ~ ', ' if view.locality else '') ~ view.city ~ ', ' ~ (view.state if view.state else 'Jefferson'),
-             [('Career', view.record), ('Class of', view.grad_year|cal or '—')], entity=true) }}
+             [], entity=true) }}
 
 <div class="jh-shell">
 <div class="jh-crumb">
@@ -30,7 +30,7 @@
     <h1{% if view.individual_titles %} class="champ"{% endif %}>{% if view.country and view.country != 'US' %}<span class="player-flag" title="{{ view.country|country_name }}">{{ view.country|flags }}</span> {% endif %}{{ view.name }}</h1>
     <div class="mascot">
       <a style="color:inherit" href="{{ url_for('jhsaa_school', school=view.school, u=u, g=view.gender, year=view.scope.pin) }}">{{ view.school }}</a>
-      · grade {{ view.grade }}</div>
+      · grade {{ view.grade }}{% if view.grad_year %} · class of {{ view.grad_year|cal }}{% endif %}</div>
     <div class="where">{{ view.hometown }}{% if view.country and view.country != 'US' %} · {{ view.country|country_name }}{% endif %} · {{ view.district }}</div>
     <div class="now">
       <span class="rec">{{ view.record }}</span>
@@ -54,29 +54,30 @@
       <div class="bl-panel-head"><span class="bl-panel-title">High school career</span></div>
       <div class="tbl-scroll">
         <table class="jh-ledger minw">
-          <tr><th style="width:66px">Season</th><th style="width:44px">Class</th><th style="width:140px">School</th>
+          {# The school column earns its width only when the player moved. #}
+          {% set _moved = view.seasons|map(attribute='school')|unique|list|length > 1 %}
+          <tr><th style="width:66px">Season</th><th style="width:44px">Class</th>{% if _moved %}<th style="width:140px">School</th>{% endif %}
             <th style="width:58px">Ladder</th>
             <th style="width:64px">Singles</th><th style="width:66px">Doubles</th><th style="width:58px">Total</th>
             {% if view.any_jv %}<th style="width:58px">JV</th>{% endif %}
-            <th class="jh-scout" style="width:46px">OVR</th><th style="width:64px">Team</th><th>Honours</th></tr>
+            <th class="jh-scout" style="width:46px">OVR</th><th>Team</th></tr>
           {% for s in view.seasons %}
           <tr{% if s.transferred %} style="opacity:.72"{% endif %}>
             <td class="yr"><a href="{{ url_for('jhsaa_school', school=s.school, year=s.year, u=u, g=view.gender) }}">{{ s.season_year|cal }}</a></td>
             <td style="font-variant-numeric:normal">{{ s.class }}</td>
-            <td style="font-size:14px">
+            {% if _moved %}<td style="font-size:14px">
               <a href="{{ url_for('jhsaa_school', school=s.school, year=s.year, u=u, g=view.gender) }}"
                  style="display:inline-flex;align-items:center;gap:5px;color:inherit">
-                {{ s.school_mark|safe }}{{ s.school }}</a></td>
+                {{ s.school_mark|safe }}{{ s.school }}</a></td>{% endif %}
             <td>{{ s.ladder }}</td>
             <td>{{ s.singles }}</td>
             <td>{{ s.doubles }}</td>
             <td><b>{{ s.record }}</b></td>
             {% if view.any_jv %}<td style="color:var(--text-secondary)">{{ s.jv or s.jv_dressed or '—' }}</td>{% endif %}
             <td class="jh-scout">{{ s.ovr }}</td>
-            <td>{{ s.team.record if s.team else '—' }}</td>
-            <td style="font-variant-numeric:normal;font-size:14px;color:var(--text-secondary)">
-              {% if s.team and s.team.champion %}<span class="jh-chip gold">{{ s.team.group }} CHAMPION</span> {% endif %}
-              {{ s.honors|join(' · ') }}</td>
+            {# The season's player honours are listed by year under Player honours
+               below and as chips above; the row keeps the team's result. #}
+            <td>{{ s.team.record if s.team else '—' }}{% if s.team and s.team.champion %} <span class="jh-chip gold">{{ s.team.group }} CHAMPION</span>{% endif %}</td>
           </tr>
           {% endfor %}
         </table>
@@ -226,20 +227,8 @@
   </div>
 
   <div class="jh-stack">
-    <div class="bl-panel">
-      <div class="bl-panel-head"><span class="bl-panel-title">Career</span></div>
-      <div class="bl-panel-body" style="padding:12px">
-        <div class="jh-cols3">
-          <div class="jh-metric"><span class="k">Career</span><span class="v">{{ view.record }}</span>
-            <span class="s">all lines</span></div>
-          <div class="jh-metric"><span class="k">Class of</span><span class="v">{{ view.grad_year|cal or '—' }}</span>
-            <span class="s">grade {{ view.grade }} now</span></div>
-          <div class="jh-metric"><span class="k">Honours</span><span class="v">{{ view.honors_total }}</span>
-            <span class="s">across the career</span></div>
-        </div>
-      </div>
-    </div>
-
+    {# No Career panel: the identity block already carries the career record,
+       the class and the honours (owner brief 2026-12: one fact, one place). #}
     {# WHERE THEY WENT (owner, 2026-11): the finished college career — every
        college it passed through, then season by season, singles and doubles
        apart. Written when the class graduated; nothing here is simulated. #}
@@ -257,23 +246,6 @@
     </div>
     {% endif %}
 
-    <div class="bl-panel jh-mod">
-      <div class="bl-panel-head"><span class="bl-panel-title">Program</span></div>
-      <div class="bl-panel-body">
-        <a class="jh-modrow" href="{{ url_for('jhsaa_school', school=view.school, u=u, g=view.gender, year=view.scope.pin) }}">
-          {{ view.mark|safe }}
-          <span class="bd"><span class="n">{{ view.school }}</span>
-            <span class="s">{{ view.group }} · {{ view.district }}</span></span>
-        </a>
-        <a class="jh-modrow" href="{{ url_for('jhsaa_district', group=view.group, district=view.district, u=u, g=view.gender, year=view.scope.pin) }}">
-          <span class="bd"><span class="n">{{ view.district }}</span><span class="s">district standings</span></span>
-        </a>
-        <a class="jh-modrow" href="{{ url_for('jhsaa_page', u=u, g=view.gender, group=view.group, year=view.scope.pin) }}">
-          <span class="bd"><span class="n">{{ view.group }}</span><span class="s">classification home</span></span>
-        </a>
-      </div>
-    </div>
-
 {# ‼️ FAMILY TIES ARE METADATA, NEVER A NAMING MECHANIC (owner rule 2026-08). A tie
    links two pids and rewrites nobody's name — which is required, not merely tidy:
    `world_jhsaa_dual.lines` archives player NAMES and `_jh_line_records` keys off
@@ -284,33 +256,13 @@
    ‼️ The picker below is a PICKER, not a search: the owner decides who is related.
    Siblings ALSO roll at generation (`jhsaa.sibling_link`, owner rule 2026-09) and
    are listed above the authored ties; cousins and parents are authored only. #}
-    {# HIRE AS COACH (owner spec 2026-09) — a graduated player only. Coaching
-       grades are rolled independently of how good a player they were. #}
-    {% if hire_ok %}
-    <div class="bl-panel">
-      <div class="bl-panel-head"><span class="bl-panel-title">Hire as coach</span></div>
-      <div class="bl-panel-body">
-        {% if hire_msg %}<p class="bit" style="margin-bottom:10px;color:var(--brand-strong)">{{ hire_msg }}</p>{% endif %}
-        <datalist id="jh-hire-schools">{% for n in hire_schools %}<option value="{{ n }}">{% endfor %}</datalist>
-        <form method="post" action="{{ url_for('editor_jhsaa_coach') }}" class="jh-form-row">
-          <input type="hidden" name="do" value="hire">
-          <input type="hidden" name="jh_pid" value="{{ view.pid }}">
-          <input type="hidden" name="jh_player_school" value="{{ view.school }}">
-          <input type="hidden" name="g" value="{{ view.gender }}">
-          <input name="jh_school" list="jh-hire-schools" placeholder="Program" value="{{ view.school }}" required>
-          <select name="slot"><option value="head">Head coach</option><option value="asst" selected>Assistant (next open)</option>
-            <option value="asst1">Replace assistant 1</option><option value="asst2">Replace assistant 2</option><option value="asst3">Replace assistant 3</option></select>
-          <button class="bl-pill" type="submit">Hire</button>
-        </form>
-      </div>
-    </div>
-    {% endif %}
+    {# RELATIONSHIPS: the ties themselves, read-only. Every form that makes or
+       breaks one is under Edit below (owner brief 2026-12: reading before
+       editing). #}
+    {% if generated or family %}
     <div class="bl-panel">
       <div class="bl-panel-head"><span class="bl-panel-title">Family</span></div>
       <div class="bl-panel-body">
-        {# GENERATED siblings: the roll's ties, derived on read (owner rule 2026-09).
-           Rendered exactly like an authored sibling — the tie is as real as any other
-           on the page — and listed first because it needs no household to exist. #}
         {% for o in generated %}
         <p class="bit">
           <a href="{{ url_for('jhsaa_player', school=o.school, pid=o.pid, u=u, g=o.gender) }}">{{ o.name }}</a>
@@ -318,9 +270,6 @@
           {%- if o.school != view.school %} · {{ o.school }}{% endif %}
           {%- if o.gender != view.gender %} · {{ o.gender }}{% endif %}</p>
         {% endfor %}
-        {% if request.cookies.get('jh_family_result') %}
-        <p class="bit" style="margin-bottom:10px;color:var(--brand-strong)">{{ request.cookies.get('jh_family_result') }}</p>
-        {% endif %}
         {% if family %}
         <p class="bit"><b>{{ family.label }}</b>{% if family.note %} · {{ family.note }}{% endif %}</p>
         {# ‼️ THE RELATION IS A LABEL ON THE OTHER MEMBER, NEVER AN "X of Y" SENTENCE.
@@ -344,6 +293,41 @@
         <p class="bit" style="color:var(--text-muted);margin-top:6px">Also in this family:
           {% for o in family.kin %}<a href="{{ url_for('jhsaa_player', school=o.school, pid=o.pid, u=u, g=o.gender) }}">{{ o.name }}</a>{{ ", " if not loop.last }}{% endfor %}</p>
         {% endif %}
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+    {# THE EDIT CONTROL (owner brief 2026-12). Hire, family ties, transfers and
+       the coach's read change the save, so they sit behind one disclosure on
+       the page they belong to, closed unless an edit has just been made. #}
+    {% set _just_edited = request.cookies.get('jh_family_result') or request.cookies.get('jh_transfer_result') or hire_msg or request.args.get('fam_school') %}
+    <details class="ov-edit" id="edit"{{ ' open' if _just_edited }}><summary><span>Edit</span></summary><div class="ov-edit-body jh-stack">
+    {% if hire_ok %}
+    <div class="bl-panel">
+      <div class="bl-panel-head"><span class="bl-panel-title">Hire as coach</span></div>
+      <div class="bl-panel-body">
+        {% if hire_msg %}<p class="bit" style="margin-bottom:10px;color:var(--brand-strong)">{{ hire_msg }}</p>{% endif %}
+        <datalist id="jh-hire-schools">{% for n in hire_schools %}<option value="{{ n }}">{% endfor %}</datalist>
+        <form method="post" action="{{ url_for('editor_jhsaa_coach') }}" class="jh-form-row">
+          <input type="hidden" name="do" value="hire">
+          <input type="hidden" name="jh_pid" value="{{ view.pid }}">
+          <input type="hidden" name="jh_player_school" value="{{ view.school }}">
+          <input type="hidden" name="g" value="{{ view.gender }}">
+          <input name="jh_school" list="jh-hire-schools" placeholder="Program" value="{{ view.school }}" required>
+          <select name="slot"><option value="head">Head coach</option><option value="asst" selected>Assistant (next open)</option>
+            <option value="asst1">Replace assistant 1</option><option value="asst2">Replace assistant 2</option><option value="asst3">Replace assistant 3</option></select>
+          <button class="bl-pill" type="submit">Hire</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+    <div class="bl-panel">
+      <div class="bl-panel-head"><span class="bl-panel-title">Family ties</span></div>
+      <div class="bl-panel-body">
+        {% if request.cookies.get('jh_family_result') %}
+        <p class="bit" style="margin-bottom:10px;color:var(--brand-strong)">{{ request.cookies.get('jh_family_result') }}</p>
+        {% endif %}
+        {% if family %}
         {% if not view.scope.pin %}
         <form method="post" action="{{ url_for('editor_jhsaa_family') }}">
           <input type="hidden" name="jh_pid" value="{{ view.pid }}">
@@ -357,7 +341,6 @@
         </form>
         {% endif %}
         {% endif %}
-
         {# ‼️ A FAMILY IS NOT A PAIR — the picker stays available to a player who is
            ALREADY tied (owner report 2026-08). `family_add` has always joined a
            third member to an existing family; only this panel hid the control the
@@ -426,10 +409,9 @@
         {% endif %}
       </div>
     </div>
-
     {% if not view.scope.pin %}
     <div class="bl-panel">
-      <div class="bl-panel-head"><span class="bl-panel-title">Transfer</span></div>
+      <div class="bl-panel-head"><span class="bl-panel-title">Transfer and coach's read</span></div>
       <div class="bl-panel-body">
         {% if request.cookies.get('jh_transfer_result') %}
         <p class="bit" style="margin-bottom:10px;color:var(--brand-strong)">{{ request.cookies.get('jh_transfer_result') }}</p>
@@ -502,6 +484,7 @@
       </div>
     </div>
     {% endif %}
+    </div></details>
   </div>
 </div>
 </div>

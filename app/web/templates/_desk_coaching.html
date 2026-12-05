@@ -1,6 +1,6 @@
 {# The college desk's coaching panel (fragment). #}
 {% from "_jhsaa.html" import jh_tabs, jh_tabs_script %}
-{% from "_jhsaa_graphics.html" import finish_bars, pct_line %}
+{% from "_jhsaa_graphics.html" import finish_bars, trend_cell %}
   {{ jh_tabs([('ret', 'Longest-serving head coaches', heads|length),
               ('ready', 'Assistants ready to lead', ready|length)], 'cdesk') }}
   <div class="jh-pane" data-pane="ret">
@@ -12,7 +12,7 @@
       <td><a href="{{ url_for('coach', coach_id=r.coach_id, u=u) }}">{{ r.name }}</a></td>
       <td><a href="{{ url_for('teams', school=r.school, u=u) }}">{{ r.school }}</a> <span class="jh-chip ghost">{{ r.division }}</span></td>
       <td class="num">{{ r.tenure }}</td><td class="num">{{ r.overall|round|int }}</td>
-      <td class="spark">{{ finish_bars(r.trend) }} {{ pct_line(r.trend, w=80) }}</td>
+      <td class="spark">{{ trend_cell(r.trend) }}</td>
       <td>
         <form method="post" action="{{ url_for('coach_retire', coach_id=r.coach_id) }}" class="jh-desk-act">
           <input type="hidden" name="u" value="{{ u }}"><input type="hidden" name="next" value="{{ next_url }}">

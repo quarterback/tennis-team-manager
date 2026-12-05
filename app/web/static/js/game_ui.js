@@ -5,16 +5,16 @@
    college game and the JHSAA alike (one sim, two sets of paths). It does five
    jobs, each of which removes a page load from a decision:
 
-   1. HOVER CARDS: any link to a program, player or coach shows that entity's
-      summary card after a short hover. Links inside a card open their own card
-      (nested), so a chain can be followed without leaving the page.
-   2. COMPARE TRAY: Pin on a card keeps it in a tray along the bottom of the
-      window, side by side with the others, across pages.
-   3. INSTANT FILTERS: a GET form in the page (filters, sorts, finders) applies
+   1. HOVER CARDS: inside a dense list (a container marked `data-cards`), a
+      link to a program, player or coach shows that entity's summary after a
+      short hover. They are a preview only: everything in a card is on the
+      entity's own page, one click away, and nothing outside a long list opens
+      one. Links inside a card open their own card (nested).
+   2. INSTANT FILTERS: a GET form in the page (filters, sorts, finders) applies
       on change and swaps the page body in place instead of reloading.
-   4. THE DESK: its transfer panel loads on its own, previews each destination
+   3. THE DESK: its transfer panel loads on its own, previews each destination
       as it is typed, and sends the checked rows as one batch.
-   5. SEARCH (Cmd+K / Ctrl+K): programs, coaches and players by name, in the
+   4. SEARCH (Cmd+K / Ctrl+K): programs, coaches and players by name, in the
       JHSAA on a JHSAA page and in the college universe everywhere else.
 
    Every server call returns HTML or JSON the server already renders; the
@@ -61,8 +61,25 @@
     }
     return null;
   }
+  // A dense list is one where opening each row's page to compare would be the
+  // chore: ten rows or more in a table or a row grid, or a container marked
+  // `data-cards`. Decided per link and remembered per list.
+  var DENSE_MIN = 10;
+  function denseList(a) {
+    if (a.closest('[data-cards]')) return true;
+    var list = a.closest('table, .bl-table, .bl-ledger');
+    if (!list || !list.closest('.fm-content')) return false;
+    if (list.dataset.dense == null) {
+      var n = list.tagName === 'TABLE' ? list.querySelectorAll('tbody tr').length
+                                       : list.querySelectorAll('.bl-row').length;
+      list.dataset.dense = n >= DENSE_MIN ? '1' : '0';
+    }
+    return list.dataset.dense === '1';
+  }
   function cardUrl(a) {
-    if (!a || !a.href || a.closest('[data-nocard], .jh-head, .jh-hqnav, .jh-crumb, .fm-topbar, .fm-sidebar, .bl-pager, .pager')) return null;
+    // Only links inside a dense list preview. A link in prose, a header, a
+    // nav or a short panel opens its page and nothing else.
+    if (!a || !a.href || a.closest('[data-nocard], .bl-pager, .pager') || !denseList(a)) return null;
     var url;
     try { url = new URL(a.href, location.href); } catch (e) { return null; }
     if (url.origin !== location.origin) return null;
@@ -182,71 +199,7 @@
   });
   window.addEventListener('scroll', function () { if (stack.length) closeFrom(0); }, { passive: true });
 
-  /* --------------------------------------------------- 2. compare tray -- */
-  var PINS = 'jh-pins';
-  function pins() { try { return JSON.parse(localStorage.getItem(PINS) || '[]'); } catch (e) { return []; } }
-  function savePins(p) { try { localStorage.setItem(PINS, JSON.stringify(p.slice(-4))); } catch (e) {} }
-
-  function tray() {
-    var t = document.getElementById('jh-tray');
-    if (!t) {
-      t = document.createElement('aside');
-      t.id = 'jh-tray';
-      t.className = 'jh-tray';
-      t.setAttribute('aria-label', 'Compare');
-      t.innerHTML = '<div class="jh-tray-bar"><button type="button" class="jh-tray-toggle" aria-expanded="true"></button>' +
-                    '<button type="button" class="jh-tray-clear">Clear</button></div><div class="jh-tray-cards"></div>';
-      document.body.appendChild(t);
-      t.querySelector('.jh-tray-toggle').addEventListener('click', function () {
-        var open = t.classList.toggle('collapsed');
-        this.setAttribute('aria-expanded', open ? 'false' : 'true');
-        try { localStorage.setItem('jh-tray-collapsed', open ? '1' : ''); } catch (e) {}
-      });
-      t.querySelector('.jh-tray-clear').addEventListener('click', function () { savePins([]); renderTray(); });
-      try { if (localStorage.getItem('jh-tray-collapsed')) t.classList.add('collapsed'); } catch (e) {}
-    }
-    return t;
-  }
-
-  function renderTray() {
-    var p = pins();
-    var t = document.getElementById('jh-tray');
-    if (!p.length) { if (t) t.remove(); document.body.classList.remove('jh-has-tray'); return; }
-    t = tray();
-    document.body.classList.add('jh-has-tray');
-    t.querySelector('.jh-tray-toggle').textContent = 'Compare (' + p.length + ')';
-    var box = t.querySelector('.jh-tray-cards');
-    box.innerHTML = '';
-    p.forEach(function (pin) {
-      var slot = document.createElement('div');
-      slot.className = 'jh-tray-slot';
-      slot.innerHTML = '<button type="button" class="jh-tray-x" aria-label="Remove ' + pin.label.replace(/"/g, '') + '">Remove</button><div class="jh-pop-wait">Loading ' + pin.label.replace(/</g, '') + '</div>';
-      box.appendChild(slot);
-      slot.querySelector('.jh-tray-x').addEventListener('click', function () {
-        savePins(pins().filter(function (x) { return x.url !== pin.url; }));
-        renderTray();
-      });
-      fetchCard(pin.url).then(function (html) {
-        slot.querySelector('.jh-pop-wait').outerHTML = html;
-        var b = slot.querySelector('[data-pin]');
-        if (b) b.remove();
-      }).catch(function () { slot.querySelector('.jh-pop-wait').textContent = pin.label + ' could not load. Remove it and pin it again from its page.'; });
-    });
-  }
-
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-pin]');
-    if (!b) return;
-    var root = b.closest('[data-card-root]');
-    if (!root) return;
-    var p = pins().filter(function (x) { return x.url !== root.dataset.pinUrl; });
-    p.push({ url: root.dataset.pinUrl, label: root.dataset.pinLabel || '' });
-    savePins(p);
-    renderTray();
-    b.textContent = 'Pinned';
-  });
-
-  /* ------------------------------------------------- 3. instant filters -- */
+  /* ------------------------------------------------- 2. instant filters -- */
   function runScripts(root) {
     root.querySelectorAll('script').forEach(function (old) {
       var s = document.createElement('script');
@@ -435,6 +388,16 @@
     if (e.target.closest && e.target.closest('[data-palette]')) { e.preventDefault(); openPalette(); }
   });
 
+  /* ------------------------------------------------- the Edit control -- */
+  // A link to `#edit` (or any closed Edit disclosure's id) opens it.
+  function openEditFromHash() {
+    if (!location.hash) return;
+    var el = document.getElementById(location.hash.slice(1));
+    if (el && el.tagName === 'DETAILS') el.open = true;
+  }
+  window.addEventListener('hashchange', openEditFromHash);
+  document.addEventListener('DOMContentLoaded', openEditFromHash);
+
   /* ------------------------------------------------------- page setup -- */
   function leaders() {
     // Bold the best value in each column a table marks (`data-lead="max|min"` on
@@ -467,7 +430,7 @@
     leaders();
   }
 
-  function boot() { initPage(); renderTray(); }
+  function boot() { initPage(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();

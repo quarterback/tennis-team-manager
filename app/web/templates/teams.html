@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Play to Clinch — {{ school }}{% endblock %}
-{% from "_jhsaa_graphics.html" import form_strip, finish_bars, pct_line %}
+{% from "_jhsaa_graphics.html" import form_strip, finish_bars %}
 {% block content %}
-{% set grid = '36px minmax(130px,1fr) 30px 150px 160px 56px 52px 72px' %}
+{% set grid = '36px minmax(150px,1.2fr) 30px minmax(140px,1fr) 56px 52px 92px' %}
+{% from "_ov.html" import mov %}
 
 <form method="get">
 <div class="bl-toolbar"><div class="bl-toolbar-inner">
   <a class="bl-pill" style="text-decoration:none" href="{{ url_for('teams', u=u) }}">← All teams</a>
-  <label class="bl-field"><span class="bl-field-label">Division</span>
-    <span class="bl-select-wrap"><select aria-label="Division and gender" class="bl-select" name="u" onchange="this.form.submit()" style="min-width:104px">
-      {% for val, d, g, lbl in universes %}<option value="{{ val }}"{% if val == u %} selected{% endif %}>{{ lbl }}</option>{% endfor %}
-    </select></span></label>
+  {# The division is the masthead's universe switch; only the conference and
+     the team are picked here. #}
+  <input type="hidden" name="u" value="{{ u }}">
   <label class="bl-field"><span class="bl-field-label">Conference</span>
     <span class="bl-select-wrap"><select aria-label="Conference" class="bl-select" name="conf" onchange="this.form.submit()" style="min-width:120px">
       <option value="All"{% if conf_filter == 'All' %} selected{% endif %}>All conferences</option>
@@ -28,15 +28,15 @@
   {% if _logo %}<span class="bl-crest lg" style="background:#fff;width:56px;height:56px;padding:6px"><img src="{{ _logo }}" alt="{{ school }}" style="width:100%;height:100%;object-fit:contain"></span>
   {% else %}<span class="bl-crest lg" style="background:{{ color }};width:56px;height:56px;font-size:17px">{{ abbr }}</span>{% endif %}
   <div><div class="tname">{{ school }}</div>
-    <div class="tsub"{% if conf %} title="{{ conf }}"{% endif %}>{% if conf %}{{ conf_abbr or conf }} · {% endif %}{{ results.wins }}-{{ results.losses }} · {{ uni_label }}{% if city %} · {{ city }}{% endif %}</div>
+    {# Identity, then where the team stands now: rank with its movement, the
+       record with the conference record beside it. #}
+    <div class="tsub">{% if conf %}{{ conf }} · {% endif %}{{ uni_label }}{% if city %} · {{ city }}{% endif %}</div>
+    <div class="tnow">{% if row %}<b>No. {{ row.rk }}</b> {{ mov(row.move, row.move_kind) }}{% endif %}
+      <b>{{ results.wins }}-{{ results.losses }}</b>{% if row and row.crec != '0-0' %} <span class="ctx">{{ row.crec }} {{ conf_abbr or 'conf' }}</span>{% endif %}
+      {% if row %}<span class="ctx">· Power Index {{ row.fmt(row.pi) }}</span>{% endif %}</div>
     {% set _res = [] %}{% for m in results.results %}{% set _ = _res.append('W' if m.won else 'L') %}{% endfor %}
     {% if _res %}<div class="tform">{{ form_strip(_res, label='Results in order') }}</div>{% endif %}</div>
   <div style="display:flex;gap:8px;align-items:center">
-    {% if power6 %}<div style="text-align:right;margin-right:6px" title="Power 6 — top-6 roster strength">
-      <div class="bl-th" style="font-size:13px">POWER 6</div>
-      <span class="bl-stat power" style="font-size:21px">{{ '%.1f'|format(power6) }}</span></div>{% endif %}
-    {% if row %}<div style="text-align:right;margin-right:6px"><div class="bl-th" style="font-size:13px">POWER INDEX</div>
-      <span class="bl-stat power" style="font-size:21px">{{ row.fmt(row.pi) }}</span></div>{% endif %}
     <a class="bl-pill" style="text-decoration:none" href="{{ url_for('season_schedule', school=school, u=u) }}">Schedule</a>
     <a class="bl-pill" style="text-decoration:none" href="{{ url_for('dual', home=school, u=u) }}">Simulate dual</a>
     <a class="bl-pill" style="text-decoration:none" href="{{ url_for('team_recruiting', school=school, u=u) }}">Recruiting Class</a>
@@ -49,7 +49,7 @@
       <div class="bl-table" style="--bl-grid-cols: {{ grid }}">
         <div class="bl-thead">
           <span class="bl-th">LN</span><span class="bl-th">PLAYER</span><span class="bl-th">CL</span>
-          <span class="bl-th">HOMETOWN</span><span class="bl-th">MAJOR</span>
+          <span class="bl-th">HOMETOWN</span>
           <span class="bl-th num">STR</span><span class="bl-th num">W-L</span><span class="bl-th">STATUS</span>
         </div>
         {% for r in rows %}
@@ -59,7 +59,6 @@
           <a class="bl-school" href="{{ url_for('player', pid=p.pid, school=school, u=u) }}"><span class="player-flag" title="{{ p.country|country_name }}">{{ p.country|flags(p.secondary_country) }}</span> {{ p.name }}</a>
           <span class="bl-conf">{{ p.class_year }}</span>
           <span class="bl-conf" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.hometown }}</span>
-          <span class="bl-conf" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.major }}</span>
           <span class="bl-cell-num"><span class="bl-stat power">{{ "%.1f"|format(r.str) }}</span></span>
           <span class="bl-cell-num"><span class="bl-rec">{{ r.w }}-{{ r.l }}</span></span>
           <span style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">
@@ -108,6 +107,7 @@
     </div>
   </div>
 
+  {% if injuries %}
   <div class="bl-panel">
     <div class="bl-panel-head"><span class="bl-panel-title">Injury log</span></div>
     {% if injuries %}
@@ -121,10 +121,9 @@
       </div>
       {% endfor %}
     </div>
-    {% else %}
-    <div class="bl-panel-body"><span class="bl-conf">No injuries this season.</span></div>
     {% endif %}
   </div>
+  {% endif %}
   </div>
 </div>
 
@@ -149,10 +148,12 @@
       <span class="bl-honor-count">{{ h.ncaa_appearances|length }}</span>
       <span class="bl-honor-detail">{% for a in h.ncaa_appearances %}{{ a.year }} ({{ a.round }}){% if not loop.last %}, {% endif %}{% endfor %}</span></div>
     {% endif %}
-    {% if h.ita_appearances %}
-    <div class="bl-honorrow"><span class="bl-honor-dot teal"></span><span class="bl-honor-label">Preseason NIT Appearances</span>
-      <span class="bl-honor-count">{{ h.ita_appearances|length }}</span>
-      <span class="bl-honor-detail">{% for a in h.ita_appearances %}{{ a.year }} ({{ a.round }}){% if not loop.last %}, {% endif %}{% endfor %}</span></div>
+    {# An appearance that ended in the title is already the line above. #}
+    {% set _nit = h.ita_appearances|rejectattr('year', 'in', h.indoor_titles or [])|list %}
+    {% if _nit %}
+    <div class="bl-honorrow"><span class="bl-honor-dot teal"></span><span class="bl-honor-label">Other Preseason NIT appearances</span>
+      <span class="bl-honor-count">{{ _nit|length }}</span>
+      <span class="bl-honor-detail">{% for a in _nit %}{{ a.year }} ({{ a.round }}){% if not loop.last %}, {% endif %}{% endfor %}</span></div>
     {% endif %}
     {% if h.reg_conf_titles %}{{ hline('Regular Season Conference Titles', 'brand', h.reg_conf_titles|length, h.reg_conf_titles|join(', ')) }}{% endif %}
     {% if h.ct_titles %}{{ hline('Conference Tournament Titles', 'brand', h.ct_titles|length, h.ct_titles|join(', ')) }}{% endif %}
@@ -164,7 +165,7 @@
 <div class="bl-panel" style="margin-top:16px">
   {% set _tr = [] %}{% for s in history.seasons|reverse %}{% set _ = _tr.append({'record': s.wins ~ '-' ~ s.losses, 'played': true, 'district_title': s.reg_conf_champ or s.ct_champ, 'made_state': s.ncaa, 'champion': s.national_champ, 'finish': s.ncaa or '', 'pct': (s.wins / (s.wins + s.losses)) if (s.wins + s.losses) else 0}) %}{% endfor %}
   <div class="bl-panel-head"><span class="bl-panel-title">Season results by year</span>
-    {% if _tr|length > 1 %}<span class="bl-panel-meta" title="Oldest first: a season played, a conference title, an NCAA bid, gold for a national title">{{ finish_bars(_tr) }} {{ pct_line(_tr, w=90) }}</span>{% endif %}</div>
+    {% if _tr|length > 1 %}<span class="bl-panel-meta">{{ finish_bars(_tr) }}</span>{% endif %}</div>
   <div class="bl-tablescroll">
     <div class="bl-table" style="--bl-grid-cols: 86px 80px 88px 1fr 150px 130px">
       <div class="bl-thead">
@@ -191,6 +192,8 @@
 {% endif %}
 
 <style>
+.tnow{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-top:4px;font-variant-numeric:tabular-nums}
+.tnow .ctx{color:var(--text-muted);font-size:var(--fs-caption)}
 .bl-coachgrades{display:flex;gap:18px}
 .bl-coachgrades span{display:flex;flex-direction:column;gap:1px}
 .bl-coachgrades b{font-size:18px;color:var(--brand-strong)}

@@ -1,17 +1,16 @@
 {# The college game's hover / compare cards (owner, 2026-12: "same for the
    college game"). Same markup and styles as the JHSAA cards (`_jhsaa_card.html`,
    `.jh-card`), the college's own data. #}
-{% from "_jhsaa_graphics.html" import finish_bars, pct_line, career_bars, form_strip %}
+{% from "_jhsaa_graphics.html" import finish_bars, career_bars, form_strip %}
 {% if kind == 'team' %}
 {% set r = c.row %}
-<article class="jh-card" data-card-root data-pin-url="{{ request.full_path }}" data-pin-label="{{ school }}">
+<article class="jh-card">
   <header>
     <span class="mk"><span class="jh-crest-mini" style="background:{{ color }}">{{ abbr }}</span></span>
     <div class="id">
       <a class="nm" href="{{ url_for('teams', school=school, u=u) }}">{{ school }}</a>
       <div class="sub">{{ r.conf_abbr or r.conf }} · {{ uni_label }}</div>
     </div>
-    <button type="button" class="pin" data-pin title="Pin to compare">Pin</button>
   </header>
   <div class="now">
     <span class="rec">{{ r.rec }}</span>
@@ -22,7 +21,6 @@
   {% if c.trend|length > 1 %}
   <div class="spark">
     <div><span class="k">Last {{ c.trend|length }} seasons</span>{{ finish_bars(c.trend) }}</div>
-    <div><span class="k">Win share</span>{{ pct_line(c.trend) }}</div>
   </div>
   {% endif %}
   {% set h = c.honors %}
@@ -30,13 +28,12 @@
 </article>
 
 {% elif kind == 'player' %}
-<article class="jh-card" data-card-root data-pin-url="{{ request.full_path }}" data-pin-label="{{ info.name }}">
+<article class="jh-card">
   <header>
     <div class="id">
       <a class="nm" href="{{ url_for('player', pid=pid, u=u) }}">{{ info.name }}</a>
       <div class="sub">{% if info.school %}<a href="{{ url_for('teams', school=info.school, u=u) }}">{{ info.school }}</a>{% endif %}{% if info['class'] %} · {{ info['class'] }}{% endif %}</div>
     </div>
-    <button type="button" class="pin" data-pin title="Pin to compare">Pin</button>
   </header>
   <div class="now"><span class="rec">{{ record }}</span><span>career, all lines</span></div>
   {% if seasons|length > 1 %}<div class="spark"><div><span class="k">By season</span>{{ career_bars(seasons, w=14, gap=6, h=24) }}</div></div>{% endif %}
@@ -44,13 +41,12 @@
 </article>
 
 {% elif kind == 'coach' %}
-<article class="jh-card" data-card-root data-pin-url="{{ request.full_path }}" data-pin-label="{{ c.name }}">
+<article class="jh-card">
   <header>
     <div class="id">
       <a class="nm" href="{{ url_for('coach', coach_id=coach_id, u=u) }}">{{ c.name }}</a>
       <div class="sub">{{ c.role_label or c.role }} · <a href="{{ url_for('teams', school=c.school, u=u) }}">{{ c.school }}</a>{% if c.tenure %} · {{ c.tenure }} seasons{% endif %}</div>
     </div>
-    <button type="button" class="pin" data-pin title="Pin to compare">Pin</button>
   </header>
   <div class="now"><span class="rec">{{ c.rec or '0-0' }}</span><span>career as head coach</span></div>
   {% if career %}<div class="led">{% for r in career[:4] %}<div><span class="y">{{ r.year }}</span> {{ r.school }} <span class="m">{{ r.wins }}-{{ r.losses }} · {{ r.role_label }}</span></div>{% endfor %}</div>{% endif %}

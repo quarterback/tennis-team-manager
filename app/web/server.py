@@ -2860,6 +2860,7 @@ def create_app(boot_warm: bool = True) -> Flask:
                     latest[name] = by_year.get(ys[-1])
         return render_template("jhsaa_schools.html", active="High School", view=view,
                                trends=trends, latest=latest,
+                               trend_n=len(next(iter(trends.values()), [])) or 1,
                                gender=gender, u=u, uni_label=label)
 
     @app.route("/jhsaa/titles")
@@ -5688,10 +5689,20 @@ def create_app(boot_warm: bool = True) -> Flask:
         conf = request.args.get("conf")
         if conf not in standings:
             conf = conferences[0] if conferences else ""
-        from .state import attach_power6
+        from .state import attach_power6, ranking_rows
         table = attach_power6(division, gender, standings.get(conf, []))
+        # The national rank rides with each team (a standing travels with its
+        # context), and before a single conference dual the table is ordered by
+        # roster strength instead of the alphabet a 0-0 tie falls back to.
+        nat = {r.school: r.rk for r in ranking_rows(division, gender)}
+        for r in table:
+            r["natl"] = nat.get(r["school"])
+        preconf = not any(r["cw"] + r["cl"] for r in table)
+        if preconf:
+            table = sorted(table, key=lambda r: r.get("p6_rank") or 999)
         return render_template("season_standings.html", active="Season", u=u, uni_label=label,
-                               conferences=conferences, conf=conf, crest=crest, table=table)
+                               conferences=conferences, conf=conf, crest=crest, table=table,
+                               preconf=preconf)
 
     @app.route("/season/schedule")
     def season_schedule():
