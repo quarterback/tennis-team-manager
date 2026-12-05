@@ -3,6 +3,7 @@
 {% from "_stars.html" import stars %}
 {% from "_jhsaa_alumni.html" import alum_table, alum_script %}
 {% from "_pager.html" import pager %}
+{% from "_jhsaa_graphics.html" import form_strip, finish_bars %}
 {% block title %}{{ view.school }} — JHSAA{% endblock %}
 {% block content %}
 {% set t = view.history.totals %}
@@ -29,7 +30,7 @@
    "city, Jefferson" line, and never a state abbreviation on the name. #}
 {{ jh_header(view.scope, u, 'state', view.school,
              view.mascot ~ ' · ' ~ view.city ~ ', ' ~ (view.state if view.state else 'Jefferson'),
-             [('Season', view.season_year|cal), ('Class', view.group)]) }}
+             [('Season', view.season_year|cal), ('Class', view.group)], entity=true) }}
 
 {% macro hq_url(dest) -%}
 {{ url_for('jhsaa_school', school=view.school, year=view.scope.pin, u=u, g=view.gender, view=(dest if dest != 'overview' else none)) }}
@@ -83,6 +84,8 @@
       · {{ "{:,}".format(view.enrollment) }} students</div>
     <div class="now">
       <span class="rec">{{ view.record }}</span>
+      {% set _res = [] %}{% for d in view.schedule %}{% set _ = _res.append('W' if d.won else 'L') %}{% endfor %}
+      {{ form_strip(_res, label='Season results in order') }}
       <span class="bit"><b>{{ view.district_record }}</b> district{% if view.place %} · {{ view.place }}{{ 'st' if view.place == 1 else 'nd' if view.place == 2 else 'rd' if view.place == 3 else 'th' }}{% endif %}</span>
       {% if view.state_rank %}<span class="bit" title="TOSS Power Index rank in {{ view.group }}">No.&nbsp;<b>{{ view.state_rank }}</b> {{ view.group }}{% if view.season and view.season.pi is not none %} · TOSS {{ '%.3f'|format(view.season.pi) }}{% endif %}</span>{% endif %}
       {% if view.state_seed %}<span class="bit">state seed <b>{{ view.state_seed }}</b></span>{% endif %}
@@ -246,18 +249,9 @@
     </div>
     {% endif %}
 
-    <div class="bl-panel">
-      <div class="bl-panel-head"><span class="bl-panel-title">All-time</span>
-        <a class="jh-hqmore" href="{{ hq_url('history') }}">History →</a></div>
-      <div class="jh-kv"><span class="k">Record</span><span class="v">{{ t.record }} · {{ '%.3f'|format(t.pct)|replace('0.', '.') }}</span></div>
-      <div class="jh-kv"><span class="k">State titles</span><span class="v">{{ t.state_titles }}{% if t.last_title %} <span class="s">last {{ t.last_title.season_year|cal }}</span>{% endif %}</span></div>
-      <div class="jh-kv"><span class="k">State trips</span><span class="v">{{ t.state_appearances }}</span></div>
-      <div class="jh-kv"><span class="k">District titles</span><span class="v">{{ t.district_titles }} <span class="s">of {{ t.seasons }}</span></span></div>
-      {% if t.best %}
-      <div class="jh-kv"><span class="k">Best season</span><span class="v">{{ t.best.toc_finish or t.best.state_finish }} <span class="s">{{ t.best.season_year|cal }} · {{ t.best.record }}</span></span></div>
-      {% endif %}
-      <div class="jh-kv"><span class="k">Individual state champs</span><span class="v">{{ view.history.individual_champions|length }}</span></div>
-    </div>
+    {# No All-time panel: the career strip under the identity block carries the
+       same fold on every tab (owner rule 2026-09), so a second copy here only
+       made the reader check that two sets of numbers agreed. #}
   </div>
 </div>
 
@@ -570,6 +564,17 @@
    restate the number above it — a zero over "none yet", a zero over "0 appearances" —
    which is noise dressed as detail. It now renders ONLY when it carries information
    the big number does not: a last-title year, a finals/semis split, a denominator. #}
+{% set every = view.history.seasons | reverse | list %}
+{% if every|length > 1 %}
+<div class="bl-panel">
+  <div class="bl-panel-head"><span class="bl-panel-title">Every season</span>
+    <span class="bl-panel-meta">oldest on the left · short bar a season played, then district title, State, gold for a State title</span></div>
+  <div class="bl-panel-body jh-everyseason">
+    {% set bw = 9 if every|length <= 40 else 5 if every|length <= 90 else 3 %}
+    {{ finish_bars(every, w=bw, gap=(2 if bw > 3 else 1), h=34) }}
+  </div>
+</div>
+{% endif %}
 <details class="bl-panel jh-fold" open>
   <summary class="bl-panel-head"><span class="bl-panel-title">All-time</span>
     <span class="bl-panel-meta">{{ t.seasons }} season{{ '' if t.seasons == 1 else 's' }}{% if t.classifications|length > 1 %} · {{ t.classifications|join(', ') }}{% endif %}</span></summary>

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_matchcenter.html" import mc_scorehdr, mc_tabs, mc_panel_open, mc_panel_close, mc_stat_bars, mc_h2h %}
+{% from "_jhsaa_graphics.html" import flight_strip %}
 {% block title %}Play to Clinch — {{ d.home_label }} vs {{ d.away_label }}{% endblock %}
 {% block content %}
 
@@ -12,6 +13,10 @@
 <div class="bl-board">
   {{ mc_scorehdr(d.home_label, d.away_label, d.home_points, d.away_points, d.winner,
                 'Final · ' ~ d.date_label ~ ' · ' ~ d.phase_label) }}
+  {# Every flight in card order: filled for the home side, hollow for the away
+     side (density pass, 2026-12) — where the dual was won, before the box score. #}
+  <div class="jh-dualstrip">{{ flight_strip(d.lines) }}
+    <span class="k"><span class="sw h"></span>{{ d.home_label }} <span class="sw a"></span>{{ d.away_label }}</span></div>
 
   {{ mc_tabs('mc') }}
 

@@ -1,0 +1,24 @@
+{# The college desk's misplaced-players panel (fragment). #}
+<datalist id="desk-programs">{% for p in programs %}<option value="{{ p }}">{% endfor %}</datalist>
+  <form method="post" action="{{ url_for('editor_move_batch') }}" data-cdesk-moves>
+    <input type="hidden" name="u" value="{{ u }}"><input type="hidden" name="school" value="">
+    <input type="hidden" name="next" value="{{ next_url }}">
+    <table class="jh-desk-tbl">
+      <thead><tr><th style="width:28px"></th><th>Player</th><th>Class</th><th>Now at</th><th>Belongs at</th><th>Move to</th></tr></thead>
+      <tbody>
+      {% for r in under %}
+      <tr>
+        <td><input type="checkbox" aria-label="Move {{ r.name }}" data-cdesk-check></td>
+        <td><a href="{{ url_for('player', pid=r.pid, u=u) }}">{{ r.name }}</a></td>
+        <td>{{ r.class_year }}</td>
+        <td><a href="{{ url_for('teams', school=r.school, u=u) }}">{{ r.school }}</a> <span class="jh-chip ghost">{{ r.division }}</span>{% if r.team_pi_rank %} <span class="note">No. {{ r.team_pi_rank }}</span>{% endif %}</td>
+        <td>{% if r.deserved_school %}{{ r.deserved_school }} <span class="jh-chip ghost">{{ r.deserved_division }}</span>{% if r.deserved_pi_rank %} <span class="note">No. {{ r.deserved_pi_rank }}</span>{% endif %}{% endif %}</td>
+        <td><input type="text" list="desk-programs" data-cdesk-dest data-name="dest_{{ r.pid }}" value="{{ r.deserved_school or '' }}" aria-label="Destination for {{ r.name }}"></td>
+      </tr>
+      {% else %}<tr><td colspan="6" class="jh-empty">No player stands out as misplaced.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="jh-desk-commit"><button type="submit" class="bl-pill">Move checked players</button>
+      <span class="ct" data-cdesk-count>0 checked</span></div>
+  </form>

@@ -1,0 +1,38 @@
+{# The desk's transfer panel (fragment). Each row carries its own destination;
+   checking rows and pressing Preview sends ONE batch to the transfers page,
+   which previews every line and applies on its own button. Nothing here moves a
+   player. Ratings stay behind the Ratings switch (`.jh-scout`). #}
+<form class="jh-desk-filter" method="get" action="{{ url_for('jhsaa_desk_transfers') }}" data-desk-filter>
+  <input type="hidden" name="u" value="{{ u }}"><input type="hidden" name="g" value="{{ g }}">
+  <input type="hidden" name="group" value="{{ group }}"><input type="hidden" name="district" value="{{ district }}">
+  <label>Grade
+    <select name="grade">{% for gr in grades %}<option value="{{ gr }}"{{ ' selected' if gr|string == grade|string }}>{{ gr if gr == 'All' else gr ~ 'th' }}</option>{% endfor %}</select>
+  </label>
+  <span class="ct">{{ rows|length }} of {{ total }} shown</span>
+</form>
+<datalist id="jh-desk-schools">{% for s in schools %}<option value="{{ s }}">{% endfor %}</datalist>
+<table class="jh-desk-tbl" data-desk-transfers>
+  <thead><tr><th style="width:28px"><input type="checkbox" aria-label="Check all" data-desk-all></th>
+    <th>Player</th><th class="num">Gr</th><th>Now at</th><th>Fits in</th><th class="num jh-scout">Ceiling</th><th>Destination</th><th>Would stand</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr data-pid="{{ r.pid }}">
+    <td><input type="checkbox" aria-label="Move {{ r.name }}" data-desk-check></td>
+    <td><a href="{{ url_for('jhsaa_player', school=r.school, pid=r.pid, u=u, g=g) }}">{{ r.name }}</a></td>
+    <td class="num">{{ r.grade }}</td>
+    <td><a href="{{ url_for('jhsaa_school', school=r.school, u=u, g=g) }}">{{ r.school }}</a> <span class="jh-chip c-{{ r.group|replace(' ','') }}">{{ r.group }}</span></td>
+    <td><span class="jh-chip c-{{ r.fits_in|replace(' ','') }}">{{ r.fits_in }}</span></td>
+    <td class="num jh-scout">{{ r.ceiling }}</td>
+    <td><input type="text" list="jh-desk-schools" placeholder="School" aria-label="Destination for {{ r.name }}" data-desk-dest></td>
+    <td data-desk-slot></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<form method="post" action="{{ url_for('editor_jhsaa_transfer_batch') }}" class="jh-desk-commit" data-desk-commit>
+  <input type="hidden" name="u" value="{{ u }}"><input type="hidden" name="g" value="{{ g }}">
+  <input type="hidden" name="jh_year" value="{{ next_year|cal if next_year else '' }}">
+  <textarea name="batch" hidden></textarea>
+  <button type="submit" name="do" value="preview" class="bl-pill">Preview checked moves</button>
+  <span class="ct" data-desk-count>0 checked</span>
+</form>

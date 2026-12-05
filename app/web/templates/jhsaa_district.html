@@ -3,9 +3,7 @@
 {% block title %}{{ view.district }} {{ view.group }} — JHSAA{% endblock %}
 {% block content %}
 
-{{ jh_header(view.scope, u, 'districts', view.district,
-             'A double round robin decides the title, and the champion starts the playoffs at Regionals.',
-             [('Season', view.season_year|cal or '—'), ('Class', view.group)]) }}
+{{ jh_header(view.scope, u, 'districts', view.district, '', []) }}
 
 <div class="jh-shell">
 <div class="jh-crumb">
@@ -25,31 +23,16 @@
               {{ 'selected' if d == view.district }}>{{ d }}</option>
       {% endfor %}
     </select></label>
-  <label><span class="k">Class</span>
-    <select aria-label="Classification" onchange="if(this.value)window.location=this.value">
-      {% for gp in view.scope.groups %}
-      <option value="{{ url_for('jhsaa_districts', u=u, g=view.gender, group=gp, year=view.scope.pin) }}"
-              {{ 'selected' if gp == view.group }}>{{ gp }}</option>
-      {% endfor %}
-    </select></label>
+  {# No class select: the class rail switches class (a league is
+     `(classification, name)`, so it lands on that class's league index). #}
 </div>
 
 {% if not view.ready %}
 <div class="bl-panel"><div class="jh-empty">This season hasn't been played yet.</div></div>
 {% else %}
 
-{% if view.champion %}
-<div class="jh-metrics" style="margin-bottom:14px">
-  <div class="jh-metric hot"><span class="k">District champion</span>
-    <span class="v sm">{{ view.champion.name }}</span><span class="s">{{ view.champion.drecord }} in district</span></div>
-  <div class="jh-metric"><span class="k">Members</span><span class="v">{{ view.members|length }}</span>
-    <span class="s">double round robin</span></div>
-  <div class="jh-metric"><span class="k">State qualifiers</span><span class="v">{{ view.qualifiers|length }}</span>
-    <span class="s">of {{ view.members|length }}</span></div>
-  <div class="jh-metric"><span class="k">League duals</span><span class="v">{{ view.results|length }}</span>
-    <span class="s">this season</span></div>
-</div>
-{% endif %}
+{# No metric strip: the champion is the first standings row, the members are
+   the rows, the qualifiers the State column and the duals the Results count. #}
 
 {# ‼️ THE ONLY WAY INTO A DISTRICT'S JV QUALIFYING BRACKETS (owner, 2026-08),
    and it lives here for two reasons: the association has 95 districts, so an
@@ -72,8 +55,7 @@
       {{ jh_tabs([('standings', 'Standings', view.standings|length),
                   ('h2h', 'Head to head', 0),
                   ('results', 'Results', view.results|length)],
-                 'jhdist',
-                 'District duals decide the order; the overall record is for at-large.') }}
+                 'jhdist') }}
 
       <div class="jh-pane" data-pane="standings">
         <div class="tbl-scroll">

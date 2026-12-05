@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_jhsaa.html" import jh_tabs, jh_tabs_script %}
+{% from "_jhsaa_graphics.html" import finish_bars %}
+{% block title %}Desk — Play to Clinch{% endblock %}
+{% block content %}
+{# THE COLLEGE DESK (owner, 2026-12) — the JHSAA desk's counterpart. Coaching
+   moves and misplaced players, the action in each row, writing through the
+   coach routes and the editor's batch move. It adds no rule of its own. #}
+<div class="jh-shell jh-desk">
+<div class="jh-deskhead">
+  <h1 class="jh-title">Desk</h1>
+  <form method="get" class="jh-deskscope">
+    <input type="hidden" name="u" value="{{ u }}">
+    <label>Division
+      <select name="div">{% for d in ['D1','D2','D3','D4'] %}<option{{ ' selected' if d == div_f }}>{{ d }}</option>{% endfor %}</select>
+    </label>
+    <span class="ct">{{ uni_label }}</span>
+  </form>
+</div>
+
+<section class="bl-panel">
+  <div class="bl-panel-head"><h2 class="bl-panel-title">Coaching</h2></div>
+  <div data-desk-load="{{ url_for('desk_panel', which='coaching', u=u, div=div_f, next=request.full_path) }}"><p class="jh-desk-wait">Loading the coaching market.</p></div>
+</section>
+
+<section class="bl-panel">
+  <div class="bl-panel-head"><h2 class="bl-panel-title">Misplaced players</h2></div>
+  <div data-desk-load="{{ url_for('desk_panel', which='moves', u=u, div=div_f, next=request.full_path) }}"><p class="jh-desk-wait">Loading misplaced players.</p></div>
+</section>
+</div>
+{% endblock %}

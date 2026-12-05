@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% from "_jhsaa.html" import jh_header, jh_tabs, jh_tabs_script %}
+{% from "_jhsaa_graphics.html" import finish_bars, trend_cell %}
+{% block title %}Desk — JHSAA{% endblock %}
+{% block content %}
+{# THE DESK (owner, 2026-12). Every decision the owner makes between seasons, on
+   one page, with the action in the row: fill an open head job, retire a coach,
+   send a set of transfers to Preview. It reads the same tables the Carousel and
+   the Mismatch board read and writes through the same editor routes; it adds no
+   rule of its own. #}
+{# Scoped classification -> district (app/AGENTS.md): the class rail picks the
+   classification, the select below a district in it. Both lists are scoped
+   before they are capped. #}
+{{ jh_header(view.scope, u, 'desk', group ~ ' desk') }}
+<div class="jh-shell jh-desk">
+{% if msg %}<div class="jh-desk-msg" role="status">{{ msg }}</div>{% endif %}
+<form method="get" class="jh-desk-scope">
+  <input type="hidden" name="u" value="{{ u }}"><input type="hidden" name="g" value="{{ g }}">
+  <input type="hidden" name="group" value="{{ group }}">
+  {% if view.scope.pin %}<input type="hidden" name="year" value="{{ view.scope.pin }}">{% endif %}
+  <label>District
+    <select name="district" aria-label="District">
+      <option value="">All {{ group }} districts</option>
+      {% for d in districts %}<option value="{{ d }}"{{ ' selected' if d == district }}>{{ d }}</option>{% endfor %}
+    </select></label>
+</form>
+
+<section class="bl-panel">
+  <div class="bl-panel-head"><h2 class="bl-panel-title">Coaching</h2>
+    <span class="bl-panel-meta">{% if outlook.counts.promotions > outlook.promotions|length %}Showing the top {{ outlook.promotions|length }} of {{ outlook.counts.promotions }} promotion candidates{% endif %}
+      {% if prop %} · <a href="{{ url_for('jhsaa_coach_carousel', u=u, g=g) }}">a coaching cycle is waiting for review</a>{% endif %}</span>
+  </div>
+
+  {# With no job open, the tab that can open one comes first. #}
+  {% set t_open = ('open', 'Open head jobs', outlook.counts.open_heads or '0') %}
+  {% set t_ret = ('retire', 'Likely openings', outlook.counts.retirements) %}
+  {% set t_pro = ('promo', 'Promotion candidates', outlook.counts.promotions) %}
+  {{ jh_tabs([t_open, t_ret, t_pro] if outlook.open_heads else [t_ret, t_open, t_pro], 'jhdesk') }}
+  <div class="jh-pane" data-pane="open">
+  {% if outlook.open_heads %}
+  <table class="jh-desk-tbl">
+    <thead><tr><th>Program</th><th>Last five seasons</th><th>Hire</th></tr></thead>
+    <tbody>
+    {% for r in outlook.open_heads %}
+    <tr>
+      <td><a href="{{ url_for('jhsaa_school', school=r.school, u=u, g=g) }}">{{ r.school }}</a> <span class="jh-chip c-{{ r.classification|replace(' ','') }}">{{ r.classification }}</span></td>
+      <td class="spark">{{ finish_bars(r.trend) }}
+        <span class="recs">{% for t in r.trend %}{{ t.record if t.played else '—' }}{{ ' · ' if not loop.last }}{% endfor %}</span></td>
+      <td>
+        <form method="post" action="{{ url_for('editor_jhsaa_coach') }}" class="jh-desk-act">
+          <input type="hidden" name="do" value="move"><input type="hidden" name="slot" value="head">
+          <input type="hidden" name="jh_school" value="{{ r.school }}"><input type="hidden" name="g" value="{{ g }}">
+          <input type="hidden" name="u" value="{{ u }}"><input type="hidden" name="next" value="{{ request.full_path }}">
+          <select name="coach_id" aria-label="Coach to hire at {{ r.school }}" required>
+            <option value="">Choose a coach</option>
+            {% for c in cands %}<option value="{{ c.coach_id }}">{{ c.name }} · {{ c.note }}</option>{% endfor %}
+          </select>
+          <button type="submit" class="bl-pill">Hire as head coach</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="jh-empty">No head job is open. Retiring a coach below opens one.</p>
+  {% endif %}
+  </div>
+  <div class="jh-pane" data-pane="retire" hidden>
+  {% if outlook.retirements %}
+  <table class="jh-desk-tbl">
+    <thead><tr><th>Head coach</th><th>Program</th><th class="num">Age</th><th class="num">Seasons</th><th>Last five seasons</th><th></th></tr></thead>
+    <tbody>
+    {% for r in outlook.retirements %}
+    <tr>
+      <td><a href="{{ url_for('jhsaa_coach', coach_id=r.coach_id, u=u, g=g) }}">{{ r.name }}</a></td>
+      <td><a href="{{ url_for('jhsaa_school', school=r.school, u=u, g=g) }}">{{ r.school }}</a> <span class="jh-chip c-{{ r.classification|replace(' ','') }}">{{ r.classification }}</span></td>
+      <td class="num">{{ r.age }}</td><td class="num">{{ r.tenure }}</td>
+      <td class="spark">{{ trend_cell(r.trend) }}</td>
+      <td>
+        <form method="post" action="{{ url_for('editor_jhsaa_coach') }}" class="jh-desk-act">
+          <input type="hidden" name="do" value="retire"><input type="hidden" name="coach_id" value="{{ r.coach_id }}">
+          <input type="hidden" name="g" value="{{ g }}"><input type="hidden" name="u" value="{{ u }}">
+          <input type="hidden" name="next" value="{{ request.full_path }}">
+          <button type="submit" class="bl-pill" data-confirm="Retire {{ r.name }}? {{ r.school }}'s head job opens.">Retire</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="jh-empty">No head coach is at retirement age or tenure.</p>
+  {% endif %}
+  </div>
+  <div class="jh-pane" data-pane="promo" hidden>
+  {% if outlook.promotions %}
+  <table class="jh-desk-tbl">
+    <thead><tr><th>Head coach</th><th>Program</th><th>Why</th><th>Last five seasons</th></tr></thead>
+    <tbody>
+    {% for r in outlook.promotions %}
+    <tr>
+      <td><a href="{{ url_for('jhsaa_coach', coach_id=r.coach_id, u=u, g=g) }}">{{ r.name }}</a></td>
+      <td><a href="{{ url_for('jhsaa_school', school=r.school, u=u, g=g) }}">{{ r.school }}</a> <span class="jh-chip c-{{ r.classification|replace(' ','') }}">{{ r.classification }}</span></td>
+      <td class="note">{{ r.note }}</td>
+      <td class="spark">{{ trend_cell(r.trend) }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="jh-empty">No sitting head coach stands out for promotion this season.</p>
+  {% endif %}
+  </div>
+  {{ jh_tabs_script('jhdesk') }}
+</section>
+
+<section class="bl-panel">
+  <div class="bl-panel-head"><h2 class="bl-panel-title">Transfers</h2></div>
+  <div data-desk-load="{{ url_for('jhsaa_desk_transfers', u=u, g=g, group=group, district=district or none) }}">
+    <p class="jh-desk-wait">Loading transfer candidates.</p>
+  </div>
+</section>
+</div>
+{% endblock %}

@@ -1,0 +1,108 @@
+{# ------------------------------------------------------------------------ #}
+{# Word-sized graphics for the JHSAA pages (owner, 2026-12: the density pass). #}
+{# Every one is a small inline SVG drawn on the server, sized to sit inside a  #}
+{# line of text or a table cell. Data-intense, design-simple: the shape of a   #}
+{# run of seasons or a season's results, where a column of numbers used to be. #}
+{# Colours are tokens only (CLAUDE.md: components read aliases).               #}
+{# ------------------------------------------------------------------------ #}
+
+{# A run of results as one square each: won, lost or tied, in date order.
+   `results` is a list of 'W' / 'L' / 'T'. #}
+{% macro form_strip(results, size=9, gap=2, label='') -%}
+{%- set n = results|length -%}
+{%- if n -%}
+<svg class="jh-form" width="{{ n * (size + gap) - gap }}" height="{{ size }}" viewBox="0 0 {{ n * (size + gap) - gap }} {{ size }}"
+     role="img" aria-label="{{ label or 'Results in order' }}: {{ results|join(' ') }}">
+  {%- for r in results %}<rect x="{{ loop.index0 * (size + gap) }}" y="0" width="{{ size }}" height="{{ size }}" rx="1.5" class="{{ 'w' if r == 'W' else 't' if r == 'T' else 'l' }}"/>{% endfor -%}
+</svg>
+{%- endif -%}
+{%- endmacro %}
+
+{# How deep each season went, one column per season, oldest on the left:
+   played · district title · made State · State champion. A season not played
+   is a gap at the baseline, so every row on a page spans the same seasons.
+   `trend` items carry played / district_title / made_state / champion. #}
+{% macro finish_bars(trend, w=7, gap=2, h=20) -%}
+{%- set n = trend|length -%}
+{%- if n -%}
+<svg class="jh-bars" width="{{ n * (w + gap) - gap }}" height="{{ h }}" viewBox="0 0 {{ n * (w + gap) - gap }} {{ h }}"
+     role="img" aria-label="Season finishes, oldest first: {% for t in trend %}{{ (t.season_year|cal|string) ~ ' ' if t.season_year }}{{ ('State champion' if t.champion else 'State' if t.made_state else 'District title' if t.district_title else t.record if (t.played if t.played is defined else true) else 'no season') }}{{ '; ' if not loop.last }}{% endfor %}">
+  {%- for t in trend %}
+  {%- set played = t.played if t.played is defined else true -%}
+  {%- set lvl = 4 if t.champion else 3 if t.made_state else 2 if t.district_title else 1 if played else 0 -%}
+  {%- set bh = [2, h * 0.3, h * 0.55, h * 0.8, h][lvl] -%}
+  <rect x="{{ loop.index0 * (w + gap) }}" y="{{ h - bh }}" width="{{ w }}" height="{{ bh }}" rx="1" class="lv{{ lvl }}">
+    <title>{{ t.season_year|cal ~ ': ' if t.season_year }}{{ t.record if played else 'no season' }}{{ ' · ' ~ (t.finish or t.state_finish) if (t.finish or t.state_finish) }}{{ ' · district title' if t.district_title }}</title></rect>
+  {%- endfor -%}
+</svg>
+{%- endif -%}
+{%- endmacro %}
+
+{# Win share by season as a line, with State seasons marked. Breaks where a
+   season was not played. #}
+{% macro pct_line(trend, w=96, h=22) -%}
+{%- set n = trend|length -%}
+{%- if n > 1 -%}
+{%- set step = (w - 6) / (n - 1) -%}
+<svg class="jh-line" width="{{ w }}" height="{{ h }}" viewBox="0 0 {{ w }} {{ h }}" role="img"
+     aria-label="Win share by season: {% for t in trend %}{{ t.record if t.played else '—' }}{{ ', ' if not loop.last }}{% endfor %}">
+  <line x1="3" x2="{{ w - 3 }}" y1="{{ h / 2 }}" y2="{{ h / 2 }}" class="mid"/>
+  {%- set pts = [] -%}
+  {%- for t in trend %}{% if t.played %}{% set _ = pts.append(((3 + loop.index0 * step)|round(1), (h - 3 - t.pct * (h - 6))|round(1))) %}{% endif %}{% endfor -%}
+  {%- if pts|length > 1 %}<polyline points="{% for x, y in pts %}{{ x }},{{ y }} {% endfor %}"/>{% endif -%}
+  {%- for t in trend %}{% if t.played and (t.made_state or t.champion) %}
+  <circle cx="{{ (3 + loop.index0 * step)|round(1) }}" cy="{{ (h - 3 - t.pct * (h - 6))|round(1) }}" r="2.6" class="{{ 'gold' if t.champion else 'st' }}"/>{% endif %}{% endfor -%}
+</svg>
+{%- endif -%}
+{%- endmacro %}
+
+{# A player's seasons as bars of win share, labelled by grade. #}
+{% macro career_bars(seasons, w=14, gap=6, h=34) -%}
+{%- set n = seasons|length -%}
+{%- if n -%}
+<svg class="jh-career" width="{{ n * (w + gap) - gap }}" height="{{ h + 12 }}" viewBox="0 0 {{ n * (w + gap) - gap }} {{ h + 12 }}"
+     role="img" aria-label="Record by season: {% for s in seasons %}grade {{ s.grade }} {{ s.record }}{{ ', ' if not loop.last }}{% endfor %}">
+  {%- for s in seasons %}
+  {%- set tot = (s.wins or 0) + (s.losses or 0) -%}
+  {%- set p = ((s.wins or 0) / tot) if tot else 0 -%}
+  <rect x="{{ loop.index0 * (w + gap) }}" y="0" width="{{ w }}" height="{{ h }}" rx="2" class="bg"/>
+  <rect x="{{ loop.index0 * (w + gap) }}" y="{{ h - p * h }}" width="{{ w }}" height="{{ p * h }}" rx="2" class="fg"><title>Grade {{ s.grade }}: {{ s.record }}</title></rect>
+  <text x="{{ loop.index0 * (w + gap) + w / 2 }}" y="{{ h + 11 }}" text-anchor="middle">{{ s.grade }}</text>
+  {%- endfor -%}
+</svg>
+{%- endif -%}
+{%- endmacro %}
+
+{# The road a team took this season, as a path of stages: one node per
+   postseason dual, filled when won. `rows` are schedule entries in date order. #}
+{% macro road_path(rows) -%}
+{%- if rows -%}
+<ol class="jh-road" aria-label="Postseason path">
+  {%- for d in rows %}
+  <li class="{{ 'w' if d.won else 'l' }} {{ 'state' if d.kind in ('STATE', 'TOC', 'TOC QUALIFIER') }}">
+    <span class="dot" aria-hidden="true"></span>
+    <span class="nm">{{ d.round or d.kind|title }}</span>
+    <span class="r">{{ 'W' if d.won else 'L' }} {{ d.pf|int }}–{{ d.pa|int }}</span>
+  </li>
+  {%- endfor -%}
+</ol>
+{%- endif -%}
+{%- endmacro %}
+
+{# A dual's flights in lineup order, each coloured by who won it. `lines` items
+   carry slot and the winning side (0 home / 1 away), `home` names the side the
+   strip is read from. #}
+{% macro flight_strip(cells) -%}
+{%- if cells -%}
+<div class="jh-flights" role="img" aria-label="Flights: {% for c in cells %}{{ c.slot }} {{ 'home' if c.home_won else 'away' }}{{ ', ' if not loop.last }}{% endfor %}">
+  {%- for c in cells %}<span class="{{ 'h' if c.home_won else 'a' }}" title="{{ c.slot }}: {{ c.score }}">{{ c.slot }}</span>{% endfor -%}
+</div>
+{%- endif -%}
+{%- endmacro %}
+
+{# The bars plus the newest season in words, so the fact a row is read for is
+   never only in a tooltip. One graphic, one line of text, nothing repeated. #}
+{% macro trend_cell(trend) -%}
+{%- set last = (trend|selectattr('played')|list or [none])[-1] if trend else none -%}
+<span class="jh-trendcell">{{ finish_bars(trend) }}{% if last %}<span class="lt">{{ last.record }}{% if last.finish or last.state_finish %} · {{ last.finish or last.state_finish }}{% endif %}</span>{% else %}<span class="lt muted">No recent season</span>{% endif %}</span>
+{%- endmacro %}

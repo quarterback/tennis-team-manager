@@ -34,6 +34,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/bracket.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/recruit.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/jhsaa.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/infodesign.css') }}">
 
 <!-- Colour scheme, restored BEFORE first paint. Inline and blocking on purpose:
      deferred, the page paints in the default palette and then snaps to the
@@ -44,6 +45,10 @@
      unless explicitly switched on. Restored BEFORE first paint, same reasoning as
      the theme above: a flash of visible data reads worse than the parse cost. -->
 <script>try{if(localStorage.getItem('jh-scout')==='on')document.documentElement.setAttribute('data-jh-scout','on');}catch(e){}</script>
+{# The interface layer: hover cards, compare tray, instant filters, the desk
+   panels and Cmd+K search, for the college pages and the JHSAA alike (density
+   pass, 2026-12; static/js/game_ui.js). Deferred, and every page works without it. #}
+<script src="{{ url_for('static', filename='js/game_ui.js') }}" defer></script>
 {% block head_extra %}{% endblock %}
 </head>
 <body>

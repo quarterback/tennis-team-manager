@@ -1,0 +1,100 @@
+/* ============================================================
+   Information design conventions shared by the college game and the
+   JHSAA (owner brief 2026-12). Macros: templates/_ov.html.
+
+   - A value travels with its context (rank with its change, record with
+     its conference record), in the same cell, quieter.
+   - Colour marks a state or an exception, never decoration: green up,
+     red down, gold a title.
+   - Tables are compact, aligned, tabular numerals, fixed number columns.
+   - Anything that changes the save sits behind an Edit disclosure.
+   ============================================================ */
+
+/* ---- movement ---- */
+.mov { display: inline-block; min-width: 2.6em; font-variant-numeric: tabular-nums; font-size: var(--fs-caption); font-weight: 700; }
+.mov.up { color: var(--stat-good-strong, var(--pos)); }
+.mov.down { color: var(--neg); }
+.mov.flat { color: var(--text-faint); font-weight: 500; }
+.mov.new { color: var(--brand-strong); letter-spacing: .03em; }
+.ov-rk { display: inline-block; min-width: 1.6em; margin-right: 4px; color: var(--text-muted); font-size: var(--fs-caption); font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* ---- the overview layout: one wide column that leads, one narrow one ---- */
+.ov-wrap { max-width: 1240px; margin: 0 auto; padding: 12px 16px 32px; }
+.ov-stage { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 4px 0 14px; }
+.ov-stage h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-display-s); font-weight: 700; color: var(--text-primary); }
+.ov-stage .wk { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.ov-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 18px 22px; align-items: start; }
+.ov-side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+@media (max-width: 980px) { .ov-grid { grid-template-columns: 1fr; } }
+
+.ov-sec > h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 6px; font-size: var(--fs-title-m); font-weight: 700; color: var(--text-primary); }
+.ov-sec > h2 .meta { margin-left: auto; font-size: var(--fs-caption); font-weight: 500; color: var(--text-muted); }
+.ov-sec > h2 .meta a { color: var(--text-link); text-decoration: none; }
+.ov-empty { color: var(--text-muted); margin: 4px 0; }
+
+/* ---- compact tables (overviews, entity pages, comparisons) ---- */
+.ov-tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ov-tbl th { text-align: left; font-size: var(--fs-micro); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-kicker, var(--text-muted)); padding: 4px 8px 5px; white-space: nowrap; }
+.ov-tbl td { padding: 6px 8px; vertical-align: baseline; border-top: 1px solid var(--border-subtle); }
+.ov-tbl tbody tr:nth-child(even) td { background: var(--surface-zebra, transparent); }
+.ov-tbl tbody tr:hover td { background: var(--surface-hover); }
+.ov-tbl .num { text-align: right; white-space: nowrap; }
+.ov-tbl .rkc { width: 2.4em; text-align: right; color: var(--text-secondary); font-weight: 700; }
+.ov-tbl .mvc { width: 3.2em; }
+.ov-tbl .nm { min-width: 0; }
+.ov-tbl .nm a { color: var(--text-primary); font-weight: 600; text-decoration: none; }
+.ov-tbl .nm a:hover { text-decoration: underline; }
+.ov-tbl .ctx { color: var(--text-muted); font-size: var(--fs-caption); }
+.ov-tbl tr.me td { box-shadow: inset 3px 0 0 var(--brand-strong); }
+.ov-tbl tr.cut td { border-top: 2px dashed var(--border-control); }
+
+/* ---- result lines: winner first, ranks in front, the score last ---- */
+.ov-res { list-style: none; margin: 0; padding: 0; }
+.ov-res li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 5px 0; border-top: 1px solid var(--border-subtle); align-items: baseline; }
+.ov-res li:first-child { border-top: 0; }
+.ov-res .who { min-width: 0; overflow-wrap: anywhere; }
+.ov-res .who a { color: var(--text-primary); text-decoration: none; font-weight: 600; }
+.ov-res .who a.l { font-weight: 400; color: var(--text-secondary); }
+.ov-res .who a:hover { text-decoration: underline; }
+.ov-res .vs { color: var(--text-muted); margin: 0 4px; }
+.ov-res .sc { font-variant-numeric: tabular-nums; color: var(--text-secondary); white-space: nowrap; }
+.ov-res .sc a { color: inherit; text-decoration: none; }
+.ov-tag { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: var(--radius-sm); font-size: var(--fs-micro); font-weight: 700; letter-spacing: .03em; vertical-align: 1px; }
+.ov-tag.upset { color: var(--neg); border: 1px solid currentColor; }
+.ov-tag.conf { color: var(--text-muted); border: 1px solid var(--border-control); }
+.ov-tag.gold { color: var(--medal-gold, #b8860b); border: 1px solid currentColor; }
+
+/* ---- the champion line ---- */
+.ov-champ { display: flex; align-items: baseline; gap: 10px; padding: 8px 0 10px; }
+.ov-champ .k { font-size: var(--fs-micro); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--medal-gold, #b8860b); }
+.ov-champ a { font-family: var(--font-display); font-size: var(--fs-title-l, var(--fs-title-m)); font-weight: 700; color: var(--text-primary); text-decoration: none; }
+
+/* ---- the Edit disclosure ---- */
+.ov-edit { margin: 10px 0; }
+.ov-edit > summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; padding: 4px 12px; min-height: 32px; border: 1px solid var(--border-control); border-radius: var(--radius-sm); font-size: var(--fs-caption); font-weight: 700; color: var(--text-secondary); }
+.ov-edit > summary::-webkit-details-marker { display: none; }
+.ov-edit > summary::before { content: "✎"; font-weight: 400; }
+.ov-edit[open] > summary { color: var(--text-primary); background: var(--surface-hover); }
+.ov-edit > summary:focus-visible { outline: 2px solid var(--brand-strong); outline-offset: 2px; }
+.ov-edit-body { padding: 12px 0 4px; }
+
+/* ---- settings toggles moved out of an observational view ---- */
+.ov-settings { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---- comparative tables (owner brief 2026-12) ----
+   `.bl-dense` on a `.bl-table`: the same ledger at reading density, about
+   twice the rows a screen. Values travel with their context in one cell
+   (`.ctx`), and a cell marked `.exc` is an exceptional result. */
+.bl-table.bl-dense .bl-row { padding: 6px 14px; border-radius: var(--radius-sm); }
+.bl-table.bl-dense .bl-thead { padding: 7px 14px; }
+.bl-table.bl-dense .bl-school { font-size: var(--fs-body, 16px); }
+.bl-table.bl-dense .bl-rank { font-size: var(--fs-body, 16px); }
+.bl-table.bl-dense .bl-stat, .bl-table.bl-dense .bl-rec { font-size: var(--fs-caption); }
+.bl-table.bl-dense .team-logo-img { height: 1.2em; }
+.bl-table .ctx, .bl-ctx { color: var(--text-muted); font-size: var(--fs-caption); font-variant-numeric: tabular-nums; margin-left: 4px; }
+.exc { font-weight: 700; color: var(--text-primary); }
+.exc.gold { color: var(--medal-gold, #b8860b); }
+/* Long lists read at body-small: a directory or a full ranking is scanned,
+   not read row by row. */
+.ov-tbl.ov-long td { font-size: var(--fs-body-s); padding-top: 3px; padding-bottom: 3px; }
+.ov-tbl.ov-long td .jh-crest, .ov-tbl.ov-long td svg { vertical-align: middle; }
