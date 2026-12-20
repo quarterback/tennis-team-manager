@@ -1091,7 +1091,22 @@ def create_app(boot_warm: bool = True) -> Flask:
         return render_template("world.html", active="World", hub=world_hub(), crest=crest,
                                box_stats=worldconfig.box_stats_enabled(),
                                full_engine=worldconfig.match_fidelity() == "full",
-                               hs_sim=worldconfig.jhsaa_sim())
+                               hs_sim=worldconfig.jhsaa_sim(),
+                               intl_cap=worldconfig.intl_cap_enabled(),
+                               intl_cap_pct=round(worldconfig.intl_cap_share() * 100))
+
+    @app.route("/world/intl-cap", methods=["POST"])
+    def world_intl_cap():
+        # Per-save international roster cap (owner request 2026-12). The switch and
+        # the size are separate fields so the size can be changed without toggling.
+        # Recruiting honours it from the next signing; rosters are brought under it
+        # at the next year rollover (no grandfathering).
+        from app import worldconfig
+        if "on" in request.form:
+            worldconfig.set_intl_cap(request.form.get("on") == "1")
+        if request.form.get("pct", "").strip():
+            worldconfig.set_intl_cap_share(request.form.get("pct"))
+        return redirect(request.referrer or url_for("world_view"))
 
     @app.route("/world/jhsaa-sim", methods=["POST"])
     def world_jhsaa_sim():

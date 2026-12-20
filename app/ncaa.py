@@ -625,6 +625,43 @@ def blocked_schools_for(player) -> frozenset:
     return frozenset() if is_domestic_player(player) else SERVICE_ACADEMIES
 
 
+# ---------------------------------------------------------------------------
+# International roster cap (owner request 2026-12, worldconfig.intl_cap_*)
+# ---------------------------------------------------------------------------
+# A per-save, switchable limit on the share of a roster that may be international
+# (modelled on the Protect College Sports Act's 20%). `share` is None when the cap
+# is off — every helper then admits everyone, so a save with the switch off takes
+# exactly the old paths. Callers resolve the share ONCE (worldconfig.
+# active_intl_cap) and pass it down.
+_NO_LIMIT = 10 ** 6
+
+
+def intl_limit(roster_size: int, share: float | None) -> int:
+    """Most international players a roster of `roster_size` may carry: the share
+    rounded DOWN, but never below one while the cap is above zero (the law's
+    "fewer than 10 players → one" rule, generalised)."""
+    if share is None:
+        return _NO_LIMIT
+    if share <= 0.0:
+        return 0
+    return max(1, int(share * max(0, roster_size) + 1e-9))
+
+
+def intl_count(roster) -> int:
+    """International players on a roster."""
+    return sum(1 for q in roster if not is_domestic_player(q))
+
+
+def cap_admits(roster, player, share: float | None, *, n_intl: int | None = None) -> bool:
+    """Whether adding `player` keeps `roster` within the international cap. Always
+    True for an American or with the cap off. `n_intl` lets a caller that tracks
+    counts incrementally skip the recount."""
+    if share is None or is_domestic_player(player):
+        return True
+    n = intl_count(roster) if n_intl is None else n_intl
+    return n + 1 <= intl_limit(len(roster) + 1, share)
+
+
 def region_proximity(region_a: str, region_b: str) -> float:
     """0..1 closeness of two regions: same=1, adjacent=0.5, else 0."""
     if not region_a or not region_b:

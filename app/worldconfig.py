@@ -290,6 +290,46 @@ def set_jhsaa_sim(on) -> None:
     set("jhsaa_sim", "on" if on else "off")
 
 
+# International roster cap (owner request 2026-12, modelled on the Protect College
+# Sports Act's 20% limit). A per-save SWITCH, off by default, with an adjustable
+# size. On, no team may carry more than `intl_cap_share()` of its roster as
+# international players (rounded down, but always at least one); enforced in every
+# placement pipeline and at each year rollover, with no grandfathering. See
+# `ncaa.intl_limit` and `world.enforce_intl_cap`.
+DEFAULT_INTL_CAP_SHARE = 0.20
+
+
+def intl_cap_enabled() -> bool:
+    """Whether this save enforces the international roster cap."""
+    return get("intl_cap") == "on"
+
+
+def set_intl_cap(on) -> None:
+    set("intl_cap", "on" if on else "off")
+
+
+def intl_cap_share() -> float:
+    """The cap's size as a fraction of a roster (0..1). Only read when enabled."""
+    return get_float("intl_cap_share", DEFAULT_INTL_CAP_SHARE, lo=0.0, hi=1.0)
+
+
+def set_intl_cap_share(value) -> None:
+    """Accepts a fraction (0.2) or a percentage (20); stored as a fraction."""
+    try:
+        f = float(str(value).strip().rstrip("%"))
+    except (ValueError, TypeError):
+        return
+    if f > 1.0:
+        f /= 100.0
+    set("intl_cap_share", repr(max(0.0, min(1.0, f))))
+
+
+def active_intl_cap() -> float | None:
+    """The cap share when the switch is on, else None (no cap). Read this ONCE at the
+    top of an operation and pass it down — never per player in a loop."""
+    return intl_cap_share() if intl_cap_enabled() else None
+
+
 DEFAULT_PRESEASON_PORTAL_CAP = 250
 
 
