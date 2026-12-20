@@ -47,7 +47,8 @@ from .ncaa import (Program, load_division, build_roster, reset_caches, _roster_c
                    _talent_from_strength, _talent_mean, _pick_gender, region_proximity,
                    REGION_ADJACENT, ROSTER_SIZE, SCHOLARSHIP_SLOTS, roster_cap,
                    autogen_walkons, admits_nationality, blocked_schools_for,
-                   is_domestic_player, us_only_program, lineup_size, walkon_talent)
+                   is_domestic_player, us_only_program, lineup_size, walkon_talent,
+                   intl_limit, intl_count, cap_admits)
 from .recruiting import (program_appeal, recruit_caliber, recruit_academic01,
                          perceived_caliber, consensus_caliber,
                          home_region, academic_gate, GEO_WEIGHT, FAC_WEIGHT, ACA_PULL,
@@ -1715,11 +1716,47 @@ def _recruit_market(world: dict, gender: str) -> dict:
     local_by_abbr: dict[str, list] = {}
     for s, (abbr, _share) in local_terr.items():
         local_by_abbr.setdefault(abbr, []).append(s)
+    # International roster cap (worldconfig.intl_cap_*): each program's room for
+    # international SIGNINGS this class = the cap applied to next year's projected
+    # roster (returners + this class's seats), minus the internationals returning.
+    # None when the cap is off, so `_pick_school` takes the uncapped path.
+    intl_share = worldconfig.active_intl_cap()
+    intl_room = None
+    if intl_share is not None:
+        intl_room = {}
+        for (division, g), schools in br.items():
+            if g != gender:
+                continue
+            for school, roster in schools.items():
+                ret = [pl for pl in roster if not _departing(pl)]
+                intl_room[school] = max(0, intl_limit(len(ret) + cap.get(school, 0), intl_share)
+                                        - intl_count(ret))
     return {"progs": progs, "traits": traits, "cap": cap, "budget": budget, "coaches": coachmap,
+            "intl_room": intl_room,
             "level_cal": level_cal, "d4_min": d4_min, "roster_ovrs": roster_ovrs,
             "geo_flags": geo_flags,
             "by_pres": by_pres, "pres_arr": pres_arr, "academic_top": academic_top,
             "by_region": by_region, "local_terr": local_terr, "local_by_abbr": local_by_abbr}
+
+
+def _intl_avail(conn, world: dict, gender: str, market: dict) -> dict | None:
+    """International-cap room left per program for THIS class: the market's room
+    minus the internationals already signed. Sets `market["intl_avail"]` (read by
+    `_pick_school`) and returns it, or None when the cap is off."""
+    room = market.get("intl_room")
+    if room is None:
+        market["intl_avail"] = None
+        return None
+    rows = conn.execute("SELECT school, data FROM world_signing WHERE world_id=? AND year=?"
+                        " AND gender=?", (world["id"], world["year"], gender)).fetchall()
+    used: dict[str, int] = {}
+    for r in rows:
+        d = json.loads(r["data"])
+        if not (d.get("domestic") or (d.get("country") or "") in ("US", "USA", "United States", "")):
+            used[r["school"]] = used.get(r["school"], 0) + 1
+    out = {s: n - used.get(s, 0) for s, n in room.items()}
+    market["intl_avail"] = out
+    return out
 
 
 def _pick_school(p, market: dict, avail: dict, *, jitter_salt: str,
@@ -1809,6 +1846,13 @@ def _pick_school(p, market: dict, avail: dict, *, jitter_salt: str,
     blocked = blocked_schools_for(p)
     if blocked:
         exclude = (exclude | blocked) if exclude else blocked
+    # International roster cap: a program out of international room has no seat for
+    # an international recruit (`intl_avail` is set by the caller when the cap is on).
+    intl_avail = market.get("intl_avail")
+    if intl_avail is not None and not is_domestic_player(p):
+        full = {s for s, n in intl_avail.items() if n <= 0}
+        if full:
+            exclude = (exclude | full) if exclude else full
     if exclude:
         cands -= exclude
     best, best_score = None, -1.0
@@ -1948,6 +1992,7 @@ def _sign_batch(conn, world: dict, gender: str, quota: int, *, final: bool = Fal
 
     market = _recruit_market(world, gender)
     avail = {s: market["cap"].get(s, 0) - taken.get(s, 0) for s in market["progs"]}
+    intl_avail = _intl_avail(conn, world, gender, market)
 
     klass = national_class(world["seed"], world["year"], gender)
     denom = max(1, len(klass) - 1)
@@ -1968,6 +2013,8 @@ def _sign_batch(conn, world: dict, gender: str, quota: int, *, final: bool = Fal
         if best is None:
             continue
         avail[best] -= 1
+        if intl_avail is not None and not is_domestic_player(p):
+            intl_avail[best] = intl_avail.get(best, 0) - 1
         signed.add(p.pid)
         new.append((wid, world["year"], gender, best, p.pid,
                     json.dumps(prospect_to_dict(p)), week, 0,
@@ -2012,6 +2059,7 @@ def _decommit_pass(conn, world: dict, gender: str) -> int:
         taken[r["school"]] = taken.get(r["school"], 0) + 1
     market = _recruit_market(world, gender)
     avail = {s: market["cap"].get(s, 0) - taken.get(s, 0) for s in market["progs"]}
+    intl_avail = _intl_avail(conn, world, gender, market)
 
     flips = 0
     for r in rows:
@@ -2020,13 +2068,20 @@ def _decommit_pass(conn, world: dict, gender: str) -> int:
         original = r["school"]
         p = prospect_from_dict(json.loads(r["data"]))
         avail[original] = avail.get(original, 0) + 1            # free the old seat first
+        is_intl = intl_avail is not None and not is_domestic_player(p)
+        if is_intl:
+            intl_avail[original] = intl_avail.get(original, 0) + 1
         new_school = _pick_school(p, market, avail,
                                   jitter_salt=f"flip|{week}", exclude={original},
                                   progress=progress)
         if new_school is None or new_school == original:        # nowhere to go — stay put
             avail[original] -= 1
+            if is_intl:
+                intl_avail[original] -= 1
             continue
         avail[new_school] -= 1
+        if is_intl:
+            intl_avail[new_school] = intl_avail.get(new_school, 0) - 1
         try:
             trail = json.loads(r["commit_history"] or "[]")
         except (ValueError, TypeError):
@@ -2188,6 +2243,9 @@ def transfer_portal(rosters: dict, player_str: dict, rng: random.Random, gender:
     by_div: dict[str, list] = {}
     for s in schools:
         by_div.setdefault(div_of.get(s, ""), []).append(s)
+    # International roster cap: counts tracked incrementally so the gate is O(1).
+    intl_share = worldconfig.active_intl_cap()
+    nintl = ({s: intl_count(pool[s]) for s in schools} if intl_share is not None else None)
 
     def open_slot(s):
         return len(pool[s]) < roster_cap(div_of.get(s, "")) and schol[s] < SCHOLARSHIP_SLOTS
@@ -2196,14 +2254,18 @@ def transfer_portal(rosters: dict, player_str: dict, rng: random.Random, gender:
         a = strs[s]
         return 1 + (len(a) - bisect.bisect_right(a, val))
 
-    def best_in(div, val, want_line, block=()):
+    def best_in(div, val, want_line, block=(), mover=None):
         """Best-prestige program IN ONE DIVISION with an open slot where the player
         would slot at `want_line` or better (so they'd actually be in the lineup).
         `block` drops programs the mover can't join (a service academy for an
-        international — see ncaa.blocked_schools_for)."""
+        international — see ncaa.blocked_schools_for); `mover` applies the
+        international roster cap when it is on."""
         best, draw = None, -1.0
+        capped = nintl is not None and mover is not None and not is_domestic_player(mover)
         for d in by_div.get(div, ()):
             if d == "" or d in block or not open_slot(d) or line_of(d, val) > want_line:
+                continue
+            if capped and not cap_admits(pool[d], mover, intl_share, n_intl=nintl[d]):
                 continue
             w = prestige[d] + 0.3 * facilities[d]
             if w > draw:
@@ -2216,6 +2278,9 @@ def transfer_portal(rosters: dict, player_str: dict, rng: random.Random, gender:
         a.pop(i if i < len(a) and a[i] == sval else a.index(sval))
         if not p.walk_on:
             schol[src] -= 1
+        if nintl is not None and not is_domestic_player(p):
+            nintl[src] -= 1
+            nintl[dest] += 1
         p.walk_on = walk_on
         pool[dest].append(p)
         bisect.insort(strs[dest], sval)
@@ -2249,9 +2314,9 @@ def transfer_portal(rosters: dict, player_str: dict, rng: random.Random, gender:
             # Their own division first; only drop ONE level if nothing at home wants
             # them in the lineup. They never leave the universe — worst case they
             # stay a walk-on.
-            dest = best_in(d_src, s, SCHOLARSHIP_SLOTS, blk)
+            dest = best_in(d_src, s, SCHOLARSHIP_SLOTS, blk, p)
             if not dest and down_d:
-                dest = best_in(down_d, s, SCHOLARSHIP_SLOTS, blk)
+                dest = best_in(down_d, s, SCHOLARSHIP_SLOTS, blk, p)
             if dest:
                 relocate(p, src, dest, s, walk_on=False)
                 out["schol"] += 1
@@ -2264,7 +2329,7 @@ def transfer_portal(rosters: dict, player_str: dict, rng: random.Random, gender:
         # UP — only a genuine #1/#2 talent, reliable and clearly above their level
         if (cl <= 2 and up_d and rel >= RELIABILITY_GATE
                 and (s - level[src]) >= UP_THRESHOLD and rng.random() < UP_SUCCESS):
-            dest = best_in(up_d, s, lineup_size(up_d), blk)
+            dest = best_in(up_d, s, lineup_size(up_d), blk, p)
             if dest:
                 relocate(p, src, dest, s, walk_on=False)
                 out["up"] += 1
@@ -2273,7 +2338,7 @@ def transfer_portal(rosters: dict, player_str: dict, rng: random.Random, gender:
         # LATERAL — a better program in the SAME division that wants them in the
         # lineup (the common, realistic transfer)
         if not moved:
-            same = best_in(d_src, s, lineup_size(d_src), blk)
+            same = best_in(d_src, s, lineup_size(d_src), blk, p)
             if same and same != src and prestige[same] > prestige[src] + 0.03 \
                     and rng.random() < UP_SUCCESS:
                 relocate(p, src, same, s, walk_on=False)
@@ -2284,7 +2349,7 @@ def transfer_portal(rosters: dict, player_str: dict, rng: random.Random, gender:
         # scaled to the division's singles card), one level, and only if the lower
         # division wants them comfortably IN the lineup (not its last slots).
         if not moved and cl >= lineup_size(d_src) - 1 and down_d:
-            dest = best_in(down_d, s, lineup_size(down_d) - 2, blk)
+            dest = best_in(down_d, s, lineup_size(down_d) - 2, blk, p)
             if dest:
                 relocate(p, src, dest, s, walk_on=False)
                 out["down"] += 1
@@ -2323,6 +2388,7 @@ class _FPPlanner:
         # so the mover would leave the playable season. None = every present division is a
         # valid destination (the fall portal already feeds only active universes).
         self.active_divs = set(active_divs) if active_divs is not None else None
+        self._intl_share = worldconfig.active_intl_cap()
         pool: dict[str, list] = {}
         div_of: dict[str, str] = {}
         for (division, g), schools_ in rosters.items():
@@ -2391,7 +2457,14 @@ class _FPPlanner:
         service academies for an international (US citizens only). Folded into the
         `avoid` set every destination search already honors, so a rider, a user
         redirect and a displaced cascade player all respect it."""
-        return blocked_schools_for(p)
+        blk = blocked_schools_for(p)
+        share = getattr(self, "_intl_share", None)
+        if share is None or is_domestic_player(p):
+            return blk
+        # International roster cap: programs with no international room left.
+        full = frozenset(s for s, r in self.pool.items()
+                         if not cap_admits(r, p, share))
+        return blk | full if blk else full
 
     def open_slot(self, s):
         return len(self.pool[s]) < roster_cap(self.div_of.get(s, ""))
@@ -3493,7 +3566,9 @@ def assign_pool_walkons(rosters: dict, signings: dict, seed: int, year: int) -> 
         slots.sort(key=lambda x: -x[0])        # best leftover (ranked) → strongest open programs
         consumed: set = set()
 
-        def _next_for(gate, div, us_only):
+        intl_share = worldconfig.active_intl_cap()
+
+        def _next_for(gate, div, us_only, roster):
             for j, q in enumerate(leftover):
                 if j in consumed:
                     continue
@@ -3501,6 +3576,8 @@ def assign_pool_walkons(rosters: dict, signings: dict, seed: int, year: int) -> 
                     continue                   # doesn't clear this D4 program's admissions bar
                 if us_only and not is_domestic_player(q):
                     continue                   # service academy: US citizens only
+                if not cap_admits(roster, q, intl_share):
+                    continue                   # international roster cap
                 return j
             return None
 
@@ -3510,7 +3587,7 @@ def assign_pool_walkons(rosters: dict, signings: dict, seed: int, year: int) -> 
             for slot in slots:
                 if slot[2] <= 0:
                     continue
-                j = _next_for(slot[4], slot[3], slot[5])
+                j = _next_for(slot[4], slot[3], slot[5], slot[1])
                 if j is None:
                     continue
                 consumed.add(j)
@@ -3540,6 +3617,7 @@ def refill_walkons(rosters: dict, year: int, seed: int) -> int:
     on courts 7-10 — that's the owner's depth-matters design, not a leak."""
     from . import recruit_economy
     intake = 0
+    intl_share = worldconfig.active_intl_cap()
     for (division, gender), schools in rosters.items():
         depth = autogen_walkons(division)          # D1/D2: no game-generated DEPTH
         cap = roster_cap(division)
@@ -3558,13 +3636,24 @@ def refill_walkons(rosters: dict, year: int, seed: int) -> int:
                       if division == "D4" else None)
             prng = random.Random(f"{seed}|{prog.key}|walkon|{year}")
             # A service academy's auto-gen depth is American too — US citizens only.
+            # `full_region_weights`, NOT `region_weights`: the latter omits `us` by
+            # contract, so every auto-generated walk-on used to come out international.
             _rw = ({"us": 1.0} if us_only_program(school)
-                   else worldconfig.region_weights())
+                   else worldconfig.full_region_weights())
             name_fn = make_name_picker(random.Random(f"{seed}|{prog.key}|wn|{year}"),
                                        gender=_pick_gender(gender),
                                        region_weights=_rw)
+            us_fn = None
             for k in range(need):
                 name, country = name_fn()
+                if (intl_share is not None and country not in ("US", "USA", "United States", "")
+                        and intl_count(roster) + 1 > intl_limit(len(roster) + 1, intl_share)):
+                    # International roster cap reached: this seat goes to an American.
+                    if us_fn is None:
+                        us_fn = make_name_picker(random.Random(f"{seed}|{prog.key}|wnus|{year}"),
+                                                 gender=_pick_gender(gender),
+                                                 region_weights={"us": 1.0})
+                    name, country = us_fn()
                 # A walk-on persona, drawn from its division x gender band
                 # (ncaa.WALKON_BAND) — a known quantity below the recruited core,
                 # never a phantom blue-chip.
@@ -3577,6 +3666,77 @@ def refill_walkons(rosters: dict, year: int, seed: int) -> int:
                 roster.append(fr)
                 intake += 1
     return intake
+
+
+def enforce_intl_cap(rosters: dict, protect: set | None = None) -> dict:
+    """International roster cap compliance (worldconfig.intl_cap_*), run at every
+    rollover while the switch is on. No grandfathering: a roster over its limit
+    keeps its BEST internationals (a medical-redshirt returner first) and releases
+    the rest — the limit read against the roster after the walk-on fill tops it up
+    to its lineup floor — who are placed like `_normalize`'s surplus — the best-prestige program
+    with an open seat AND international room in their own division, else one level
+    down, else one up. A player nobody can take leaves the sim. A no-op (and no
+    report) with the cap off."""
+    share = worldconfig.active_intl_cap()
+    out = {"released": 0, "relocated": 0, "departed": 0, "sample": []}
+    if share is None:
+        return out
+    protect = protect or set()
+    for gender in GENDERS:
+        progs = _flat_programs(gender)
+        pool: dict[str, list] = {}
+        div_of: dict[str, str] = {}
+        for (division, g), schools in rosters.items():
+            if g != gender:
+                continue
+            for school, roster in schools.items():
+                pool[school] = roster
+                div_of[school] = division
+        if not pool:
+            continue
+        released: list[tuple] = []
+        for school, roster in pool.items():
+            intl = [p for p in roster if not is_domestic_player(p)]
+            # The limit is read against the roster the rollover GUARANTEES: cutting
+            # internationals shrinks the roster, but `refill_walkons` then tops it
+            # back up to the division's lineup floor (with Americans once capped).
+            floor = lineup_size(div_of.get(school, ""))
+            dom = len(roster) - len(intl)
+            keep = len(intl)
+            while keep > 0 and keep > intl_limit(max(dom + keep, floor), share):
+                keep -= 1
+            if keep == len(intl):
+                continue
+            intl.sort(key=lambda p: (p.pid in protect, p.current_overall()), reverse=True)
+            for p in intl[keep:]:
+                roster.remove(p)
+                released.append((p, school, div_of.get(school, "")))
+        out["released"] += len(released)
+        released.sort(key=lambda t: t[0].current_overall(), reverse=True)
+        prestige = {s: progs[s].prestige for s in pool if s in progs}
+        for p, src, src_div in released:
+            blk = blocked_schools_for(p)
+            dest = None
+            for div in (src_div, _DOWN_DIV.get(src_div), _UP_DIV.get(src_div)):
+                if not div:
+                    continue
+                cands = [s for s in pool if s != src and s in progs and div_of.get(s) == div
+                         and s not in blk and len(pool[s]) < roster_cap(div)
+                         and cap_admits(pool[s], p, share)]
+                if cands:
+                    dest = max(cands, key=lambda s: prestige.get(s, 0.0))
+                    break
+            if dest is None:
+                out["departed"] += 1
+                if len(out["sample"]) < 12:
+                    out["sample"].append((p.name, src, None))
+                continue
+            p.walk_on = True
+            pool[dest].append(p)
+            out["relocated"] += 1
+            if len(out["sample"]) < 12:
+                out["sample"].append((p.name, src, dest))
+    return out
 
 
 def _normalize(rosters: dict, protect: set | None = None) -> dict:
@@ -3593,6 +3753,7 @@ def _normalize(rosters: dict, protect: set | None = None) -> dict:
     recruiting/redshirt contract the rest of the rollover assumes."""
     protect = protect or set()
     moved = departed = 0
+    intl_share = worldconfig.active_intl_cap()
 
     def keep_rank(p):
         rs = 2 if p.pid in protect else 0          # redshirt returner: protect hardest
@@ -3640,7 +3801,7 @@ def _normalize(rosters: dict, protect: set | None = None) -> dict:
                 if not div:
                     continue
                 cands = [s for s in pool if div_of.get(s) == div and open_slot(s)
-                         and s not in blk]
+                         and s not in blk and cap_admits(pool[s], p, intl_share)]
                 if cands:
                     dest = max(cands, key=lambda s: prestige.get(s, 0.0))
                     break
@@ -3663,6 +3824,7 @@ def coach_carousel(rosters: dict, player_str: dict, rng: random.Random, gender: 
     D1 brings at most their very best. Mutates `rosters` + the coach registry."""
     import app.coachgen as coachgen
     import app.coachreg as coachreg
+    intl_share = worldconfig.active_intl_cap()
 
     progs: dict[str, tuple] = {}
     for (d, g), schools in rosters.items():
@@ -3716,6 +3878,8 @@ def coach_carousel(rosters: dict, player_str: dict, rng: random.Random, gender: 
         cap = min(len(sr) // 2, len(eligible))
         k = rng.randint(0, cap) if cap > 0 else 0
         for p in (rng.sample(eligible, k) if k else []):
+            if not cap_admits(dr, p, intl_share):      # international roster cap
+                continue
             sr.remove(p); dr.append(p)
             followers += 1
         if k:
@@ -3751,12 +3915,17 @@ def finalize_rollover(rosters: dict, signings: dict, player_str: dict, *,
     # keep their seat; a promised RS returner is never moved) — do it BEFORE the
     # walk-on fills so displaced real players claim open slots ahead of auto-gen.
     overflow = _normalize(rosters, protect=medical_redshirts)
+    # International roster cap (when switched on): bring every roster under its
+    # limit BEFORE the walk-on fills, so the seats it frees go to Americans.
+    intl_cap = enforce_intl_cap(rosters, protect=medical_redshirts)
     pooled = assign_pool_walkons(rosters, signings, seed, year)   # leftover juniors → D3/D4 walk-ons
     intake = refill_walkons(rosters, year + 1, seed)              # auto-gen only the still-empty seats
     return {"graduated": grads, "committed": committed, "walkons": intake, "pool_walkons": pooled,
             "coach_moves": carousel["moves"], "coach_followers": carousel["followers"],
             "coach_sample": carousel["sample"],
             "portal_relocated": overflow["relocated"], "portal_departed": overflow["departed"],
+            "intl_cap_released": intl_cap["released"], "intl_cap_relocated": intl_cap["relocated"],
+            "intl_cap_departed": intl_cap["departed"], "intl_cap_sample": intl_cap["sample"],
             **{f"portal_{k}": v for k, v in portal.items()}}
 
 
@@ -3911,6 +4080,10 @@ def advance_week(seed: int = DEFAULT_SEED) -> dict:
     """Advance the whole world one week — or finalize the year if every universe
     has finished its postseason."""
     w = get_or_create(seed)
+    # Warm the international-cap settings into worldconfig's cache BEFORE any world
+    # transaction opens: the drip and the rollover read them while holding writes,
+    # and a cold read would open a second connection on the same file.
+    worldconfig.active_intl_cap()
     if _all_complete(seed, w):
         # Offseason ladder — ONE step per advance, so each is something you watch
         # happen instead of a silent stage inside the rollover click:

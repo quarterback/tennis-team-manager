@@ -5168,6 +5168,20 @@ was a school marker, shipped "Baptist HS High School".
 - International roster share is by division + gender + academics + a coach dice roll;
   academics damps it (academic schools are US-heavy). See
   `docs/AAR-base-roster-nationality-by-level.md`. Tuned for playability, not 1:1 realism.
+- **‼️ THE INTERNATIONAL ROSTER CAP IS A PER-SAVE SWITCH, OFF BY DEFAULT (owner request
+  2026-12, `worldconfig.intl_cap_*`, `docs/AAR-international-roster-cap.md`).** Modelled on the
+  Protect College Sports Act's 20%, with the size editable on the World page (`/world/intl-cap`).
+  On, no team carries more than `ncaa.intl_limit(size, share)` internationals (rounded down,
+  never below one; 0% is a ban), read on the roster the rollover GUARANTEES (the lineup floor
+  `refill_walkons` tops up with Americans). It is checked in every pipeline the service-academy
+  gate covers (recruiting drip + decommits via `market["intl_avail"]`, year-end portal, fall
+  portal `deny`, coach followers, `_normalize`, pool walk-ons, auto-gen walk-ons) and enforced at
+  every rollover by `world.enforce_intl_cap` — no grandfathering: each roster keeps its BEST
+  internationals and the rest relocate to a program with room or leave the sim. Read the share
+  ONCE per operation (`worldconfig.active_intl_cap()`, None = off, every helper then admits
+  everyone); `advance_week` warms it before any transaction. Hand-picked portal/pro moves are
+  not gated (owner god-mode) — the next rollover brings that roster into line. Programs never
+  close, so the sim shows talent dilution, not folding.
 - **Service academies are US-citizens-ONLY — a HARD gate, not a low share (owner rule
   2026-07)** — `ncaa.SERVICE_ACADEMIES` (Army, Navy, Air Force, Coast Guard, Merchant
   Marine) can NEVER roster an international, through ANY pipeline: base roster, recruiting

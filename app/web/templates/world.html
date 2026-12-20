@@ -62,12 +62,24 @@
       <input type="hidden" name="on" value="{{ '0' if hs_sim else '1' }}">
       <button class="bl-pill" style="cursor:pointer"><i class="fa-solid fa-school" aria-hidden="true"></i> High school sim: {{ 'On' if hs_sim else 'Off' }}</button>
     </form>
+    <form method="post" action="{{ url_for('world_intl_cap') }}">
+      <input type="hidden" name="on" value="{{ '0' if intl_cap else '1' }}">
+      <button class="bl-pill" style="cursor:pointer"><i class="fa-solid fa-earth-americas" aria-hidden="true"></i> Intl cap: {{ (intl_cap_pct ~ '%') if intl_cap else 'Off' }}</button>
+    </form>
+    {% if intl_cap %}
+    <form method="post" action="{{ url_for('world_intl_cap') }}" style="display:inline-flex;align-items:center;gap:4px">
+      <input id="intl-cap-pct" type="number" name="pct" min="0" max="100" step="1" value="{{ intl_cap_pct }}"
+             style="width:4.5em;height:28px" aria-label="International cap size, percent of roster">
+      <button class="bl-pill" style="cursor:pointer">Set %</button>
+    </form>
+    {% endif %}
   </div>
   <table class="ov-tbl wh-set">
     <tbody>
       <tr><th>Box stats</th><td>Records aces, double faults, winners, unforced errors and break points on every season dual. Scorelines are the same either way; off runs faster.</td></tr>
       <tr><th>Engine</th><td>Fast plays each match game by game. Full plays every point and runs much slower. Applies from the next dual.</td></tr>
       <tr><th>High school sim</th><td>On, each year starts by simulating Jefferson's high school season. Off, Jefferson recruits are generated like any other state's.</td></tr>
+      <tr><th>Intl cap</th><td>Limits the share of every roster that can be international, rounded down but always at least one. Recruiting follows it from the next signing; rosters are brought under it at the next year rollover, with no grandfathering.</td></tr>
     </tbody>
   </table>
   {{ edit_close() }}
