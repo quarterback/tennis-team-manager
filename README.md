@@ -1,9 +1,6 @@
 # tennis-team-manager
 
-A college dual-match **tennis season simulator and team manager**. Simulate
-matches point by point, advance a living world year over year, and watch
-rankings, recruiting, conferences, prestige, and the College bracket evolve across
-**D1, D2, D3, and D4 — men's and women's** — each its own independent tournament.
+Run a college tennis program or follow an entire league. Recruit players, set lineups and watch matches unfold point by point. Each of the four divisions has its own men's and women's championships.
 
 It began as a deterministic singles match engine; the original
 [`docs/README-genesis.md`](docs/README-genesis.md) keeps that starting point. Today
@@ -14,6 +11,14 @@ recruiting, prestige, and a pro tour.
 > universe, peeks under the hood, and tweaks anything. Runs are seed-deterministic
 > and reproducible. Injuries roll on real entropy, so save-scumming suits a
 > single-player world — it's your world.
+
+## How every recruit got a spot in the lineup
+
+In the high school alumni tracker, the first model matched the best recruit with the strongest program in each division, the second recruit with the second program and so on. Then it used the difference between those same rankings to estimate playing time. The rankings canceled each other out.
+
+Now recruits weigh offers and compete for spots on a [shared team roster](app/jhsaa_college_v2.py). Two graduates who land at the same college can stand in each other's way.
+
+In a [test covering eight simulated graduating classes in girls' tennis](docs/reports/REPORT-jhsaa-alumni-career-model-2-validation.md), all 1,600 recruits in the first model started a college singles match at some point. In the second model, 19.3% of 1,701 recruits never did. The [development notes](docs/AAR-jhsaa-alumni-career-model-2.md) explain how the two models assign players to schools.
 
 ---
 
@@ -192,10 +197,10 @@ your real app (default port 5000) — it is bound to the single persistent datab
 `JHSAA_LAB_MODE=1`, which the launcher script sets for you.
 
 **College alumni.** The lab has no college world, so it does not simulate one.
-When a class graduates, its best 200 seniors per gender are each given a real
-college program and a finished four-year line — lineup position and singles record
-by season, peak position, career record, honours — written once and never
-re-rolled. See it at **History → College Alumni** (`/jhsaa/alumni`, one class at a
+The number of seniors who join college teams varies by class. The tracker
+generates each career once and saves it. It fills in older classes first so a
+new recruit can't take a lineup spot the game already gave to a teammate.
+Read [how the tracker builds a class](app/jhsaa_college.py). Find careers at **History → College Alumni** (`/jhsaa/alumni`, one class at a
 time; the season in the scope bar is the class), in the **College** panel on a
 player's page, and in `jhsaa_college.csv` in the research export. Classes that
 graduated before the tracker existed fill in the first time they are opened. No

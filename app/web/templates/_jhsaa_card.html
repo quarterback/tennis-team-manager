@@ -1,0 +1,70 @@
+{# A hover card / compare-tray card (owner, 2026-12: the density pass). One
+   fragment per entity, no page chrome. Everything here is a record, a finish or
+   an honour; never a player rating (app/AGENTS.md). #}
+{% from "_jhsaa_graphics.html" import finish_bars, career_bars %}
+{% if kind == 'school' %}
+{% set sc = c.sc %}{% set n = c.now %}
+{% set url = url_for('jhsaa_school', school=school, u=u, g=g) %}
+<article class="jh-card">
+  <header>
+    <span class="mk">{{ c.mark|safe }}</span>
+    <div class="id">
+      <a class="nm" href="{{ url }}">{{ school }}</a>
+      <div class="sub"><span class="jh-chip c-{{ sc.group|replace(' ','') }}">{{ sc.group }}</span> {{ sc.district }} · {{ sc.city }}</div>
+    </div>
+  </header>
+  {% if n %}
+  <div class="now">
+    <span class="rec">{{ n.record }}</span>
+    <span>{{ n.district_record }} district{% if n.place %}, {{ n.place }}{{ 'st' if n.place == 1 else 'nd' if n.place == 2 else 'rd' if n.place == 3 else 'th' }}{% endif %}</span>
+    {% if n.state_rank %}<span>No. {{ n.state_rank }} {{ n.group }}</span>{% endif %}
+    {% if n.toc_finish or n.state_finish %}<span class="jh-chip {{ 'gold' if n.champion or n.toc_champion }}">{{ (n.toc_finish or n.state_finish)|upper }}</span>{% endif %}
+  </div>
+  {% endif %}
+  <div class="spark">
+    <div><span class="k">Last {{ c.trend|length }} seasons</span>{{ finish_bars(c.trend) }}</div>
+  </div>
+  <div class="tot"><b>{{ c.titles }}</b> state titles · <b>{{ c.trips }}</b> State trips · {{ c.seasons }} seasons</div>
+</article>
+
+{% elif kind == 'player' %}
+{% set url = url_for('jhsaa_player', school=school, pid=pid, u=u, g=g) %}
+{% set by_grade = c.seasons|sort(attribute='grade') %}{% set last = by_grade[-1] if by_grade else None %}
+<article class="jh-card">
+  <header>
+    <span class="mk">{{ c.mark|safe }}</span>
+    <div class="id">
+      <a class="nm" href="{{ url }}">{{ c.name }}</a>
+      <div class="sub"><a href="{{ url_for('jhsaa_school', school=school, u=u, g=g) }}">{{ school }}</a> · {{ c.group }} · grade {{ c.grade }}</div>
+    </div>
+  </header>
+  {% if last %}
+  <div class="now">
+    <span class="rec">{{ last.record }}</span>
+    <span>singles {{ last.singles }} · doubles {{ last.doubles }}</span>
+    {% if last.ladder %}<span>No. {{ last.ladder }} on the ladder</span>{% endif %}
+  </div>
+  {% endif %}
+  <div class="spark">
+    <div><span class="k">Career {{ c.record }}</span>{{ career_bars(by_grade, w=12, gap=5, h=24) }}</div>
+  </div>
+  {% if c.honors %}<div class="hon">{% for h in c.honors[:4] %}<span class="jh-chip {{ 'gold' if h.gold }}">{{ h.text }} {{ h.years }}</span>{% endfor %}</div>{% endif %}
+</article>
+
+{% elif kind == 'coach' %}
+{% set co = c.coach %}
+<article class="jh-card">
+  <header>
+    <div class="id">
+      <a class="nm" href="{{ url_for('jhsaa_coach', coach_id=coach_id, u=u, g=g) }}">{{ co.name }}</a>
+      <div class="sub">{% if c.seat %}{{ c.seat.label }} · <a href="{{ url_for('jhsaa_school', school=c.seat.school, u=u, g=c.gender) }}">{{ c.seat.school }}</a>{% else %}{{ c.status }}{% endif %}{% if c.age %} · age {{ c.age }}{% endif %}</div>
+    </div>
+  </header>
+  <div class="now">
+    <span class="rec">{{ c.head_record or '0-0' }}</span><span>as head coach</span>
+    <span>{{ c.profile }}</span>
+  </div>
+  <div class="tot">{% if c.totals.state_titles is defined %}<b>{{ c.totals.state_titles }}</b> state titles · {% endif %}{{ c.totals.coy_state or 0 }} State COY · {{ c.totals.coy_district or 0 }} District COY</div>
+  {% if c.ledger %}<div class="led">{% for r in c.ledger[:4] %}<div><span class="y">{{ r.season_year|cal }}</span> {{ r.school }} <span class="m">{{ r.record or '' }}{{ ' · ' ~ r.finish if r.finish }}</span></div>{% endfor %}</div>{% endif %}
+</article>
+{% endif %}

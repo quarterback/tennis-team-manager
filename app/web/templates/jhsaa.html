@@ -42,6 +42,9 @@
       {% endif %}
     </div>
 
+    {# The finalist and semifinalists are the last three columns of the draw
+       below; the row only stands in when there is no draw to show them. #}
+    {% if not st.canvas %}
     <div class="jh-podium">
       {% if st.runner_up %}
       <a class="jh-pod" href="{{ url_for('jhsaa_school', school=st.runner_up.name, u=u, g=view.gender, year=view.scope.pin) }}">
@@ -54,6 +57,7 @@
         <span style="min-width:0"><span class="k">Semifinalist</span><span class="n">{{ s.name }}</span></span></a>
       {% endfor %}
     </div>
+    {% endif %}
     {% else %}
     <div class="jh-champ pending">
       <div><span class="lbl">{{ view.group }} state tournament</span>
@@ -92,7 +96,7 @@
       <div class="tbl-scroll">
         <table class="jh-ledger nowrap">
           <tr><th>District</th><th style="width:40%">Champion</th>
-            <th style="width:80px" title="District record">Dist</th><th style="width:80px">Overall</th>
+            <th style="width:96px">District</th><th style="width:80px">Overall</th>
             <th style="width:84px">To state</th></tr>
           {% for d in view.districts %}
           <tr>

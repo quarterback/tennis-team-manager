@@ -108,7 +108,7 @@ def test_the_coaches_live_under_programs_and_show_without_a_season(client):
     assert r.status_code == 200
     html = r.get_data(as_text=True)
     assert html.count("data-q=") > 100                      # every program's head
-    for label in ("Programs", "Talent Tiers", "Coaches", "Carousel"):
+    for label in ("Programs", "Talent tiers", "Coaches", "Carousel"):
         assert f">{label}</a>" in html                      # the Programs submenu
     s = jh.load_schools("girls")[0]
     page = client.get(f"/jhsaa/school/{s.name}?g=girls&view=staff")
@@ -255,9 +255,9 @@ def test_the_directory_lists_every_program(warm_client, mode):
     import re
     from app import jhsaa as jh
     html = warm_client.get(f"/jhsaa/schools?g=boys&mode={mode}").get_data(as_text=True)
-    assert html.count('class="jh-dirrow"') == len(jh.load_schools("boys"))
+    assert html.count('class="jh-dirtr"') == len(jh.load_schools("boys"))
     # and the rows are LINKS to program pages, not inert text
-    assert re.search(r'class="jh-dirrow"[^>]*href="/jhsaa/school/', html, re.S) or \
+    assert re.search(r'class="jh-dirtr"[^>]*href="/jhsaa/school/', html, re.S) or \
         'href="/jhsaa/school/' in html
 
 

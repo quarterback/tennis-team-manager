@@ -2561,7 +2561,8 @@ def _coach_stamp(conn, world_id: int) -> tuple:
 
 
 def market_outlook(world_id: int, season_year: int, limit: int = 12,
-                   gender: str | None = None) -> dict:
+                   gender: str | None = None, group: str | None = None,
+                   district: str | None = None) -> dict:
     """The market before a cycle is run (owner rule 2026-10): open head jobs,
     heads old or long-tenured enough to be plausible openings, sitting heads the
     promotion signal rates highest, and the strongest assistants. A READ for the
@@ -2573,7 +2574,7 @@ def market_outlook(world_id: int, season_year: int, limit: int = 12,
     commit, an editor move or a played season refreshes it and nothing else
     recomputes it."""
     from . import jhsaa
-    key = (world_id, season_year, gender, limit)
+    key = (world_id, season_year, gender, limit, group, district)
     conn = _conn()
     try:
         stamp = _coach_stamp(conn, world_id)
@@ -2622,6 +2623,16 @@ def market_outlook(world_id: int, season_year: int, limit: int = 12,
                                               "quality": round(_quality(coaches[cid]))})
     finally:
         conn.close()
+    # A classification (and district) scope narrows the rows BEFORE the cap, so
+    # a scoped view is never a statewide top-N with most of it filtered away
+    # (owner review 2026-12). The promotion signal itself is still read over
+    # the whole association: a coach is measured against the heads he faces.
+    if group or district:
+        inscope = {(g, s.name) for g in (GENDERS if gender is None else (gender,))
+                   for s in jhsaa.load_schools(g)
+                   if (not group or s.group == group) and (not district or s.district == district)}
+        for k in ("open_heads", "retirements", "promotions", "head_ready"):
+            out[k] = [r for r in out[k] if (r["gender"], r["school"]) in inscope]
     out["open_heads"].sort(key=lambda r: (r["gender"], r["school"]))
     out["retirements"].sort(key=lambda r: (-r["age"], -r["tenure"], r["school"]))
     out["promotions"].sort(key=lambda r: (-r["edge"], r["school"]))

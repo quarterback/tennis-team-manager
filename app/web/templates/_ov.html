@@ -1,0 +1,25 @@
+{# ------------------------------------------------------------------------ #}
+{# Shared information-design conventions (owner brief 2026-12). Both games   #}
+{# import these, so a rank change, a result or an edit control reads the     #}
+{# same way in the college world and the JHSAA. Styles: css/infodesign.css.  #}
+{# ------------------------------------------------------------------------ #}
+
+{# A rank with its change since the last slate: ▲3, ▼2, NEW, or a quiet dash.
+   `move` is +up / -down / 0 steady / none = new to the poll. #}
+{% macro mov(move, kind=none) -%}
+{%- set k = kind or ('new' if move is none else 'up' if move > 0 else 'down' if move < 0 else 'flat') -%}
+{%- if k == 'new' %}<span class="mov new">NEW</span>
+{%- elif k == 'up' %}<span class="mov up" aria-label="up {{ move }}">▲{{ move }}</span>
+{%- elif k == 'down' %}<span class="mov down" aria-label="down {{ -move }}">▼{{ -move }}</span>
+{%- else %}<span class="mov flat" aria-label="no change">–</span>{% endif -%}
+{%- endmacro %}
+
+{# A small poll rank in front of a name, only when the team is ranked. #}
+{% macro rk(n) -%}{% if n %}<span class="ov-rk">{{ n }}</span>{% endif %}{%- endmacro %}
+
+{# The Edit control: everything that changes the save sits behind it, closed
+   by default, on the page it belongs to. Reading comes first. #}
+{% macro edit_open(label='Edit', id=none) -%}
+<details class="ov-edit"{% if id %} id="{{ id }}"{% endif %}><summary><span>{{ label }}</span></summary><div class="ov-edit-body">
+{%- endmacro %}
+{% macro edit_close() -%}</div></details>{%- endmacro %}

@@ -7,10 +7,7 @@
 
 <form method="get">
 <div class="bl-toolbar"><div class="bl-toolbar-inner">
-  <label class="bl-field"><span class="bl-field-label">Division</span>
-    <span class="bl-select-wrap"><select aria-label="Division and gender" class="bl-select" name="u" onchange="this.form.submit()" style="min-width:104px">
-      {% for val, d, g, lbl in universes %}<option value="{{ val }}"{% if val == u %} selected{% endif %}>{{ lbl }}</option>{% endfor %}
-    </select></span></label>
+  <input type="hidden" name="u" value="{{ u }}">
   <label class="bl-field"><span class="bl-field-label">Class</span>
     <span class="bl-select-wrap"><select aria-label="Class year" class="bl-select" name="grad_year" onchange="this.form.submit()" style="min-width:78px">
       {% for y in grad_years %}<option{% if y == grad_year %} selected{% endif %}>{{ y|cal }}</option>{% endfor %}
@@ -49,15 +46,14 @@
       <span>RATING</span><span class="num">STR</span><span class="num">COMMIT</span>
     </div>
     {% for rk, q, rating, composite in rows %}
-    {% set parts = q.name.split() %}
-    {% set initials = (parts[0][0] ~ parts[-1][0])|upper %}
     <div class="rc-prow">
       <span class="rc-prk {{ 't1' if q.recruit_rank==1 else 't2' if q.recruit_rank<=3 else '' }}">{{ rk }}</span>
       <span class="rc-pident">
-        <span class="rc-pavatar">{{ initials }}</span>
         <span class="rc-pname">
           <a href="{{ url_for('recruit', pid=q.pid, u=u, grad_year=grad_year) }}"><span class="player-flag" title="{{ q.country|country_name }}">{{ q.country|flags(q.secondary_country) }}</span> {{ q.name }}</a>
-          <span class="sub">{{ q.recruit_tier or 'Unrated' }} · No. {{ q.recruit_rank }} natl</span>
+          {# The national rank is the RK column on the national board; on a state
+             or international board it is the context that board lacks. #}
+          <span class="sub">{{ q.recruit_tier or 'Unrated' }}{% if scope != 'national' %} · No. {{ q.recruit_rank }} natl{% endif %}</span>
         </span>
       </span>
       <span class="rc-phome">{{ q.hometown }}</span>
@@ -67,7 +63,8 @@
       </span>
       <span class="rc-pstr">{% if q.junior_str %}{{ "%.1f"|format(q.junior_str) }}{% else %}—{% endif %}</span>
       <span class="rc-pcommit">
-        {% if q.committed %}<a href="{{ url_for('team_recruiting', school=q.commit_school, u=u) }}" title="{{ q.commit_school }}">{{ crest_box(q.commit_school, '', '', 'xs') }}</a>{% else %}<span class="none">—</span>{% endif %}
+        {# The school is named, not left to a tooltip on its crest. #}
+        {% if q.committed %}<a class="rc-commit" href="{{ url_for('team_recruiting', school=q.commit_school, u=u) }}">{{ crest_box(q.commit_school, '', '', 'xs') }}<span>{{ q.commit_school }}</span></a>{% else %}<span class="none">—</span>{% endif %}
       </span>
     </div>
     {% endfor %}
@@ -78,4 +75,16 @@
 <div class="bl-notes"><div class="bl-note">
   Blue Chip = top 25 · 5★ 26–75 · 4★ 76–200 · 3★ 201–400.
 </div></div>
+<style>
+/* Board density (owner brief 2026-12): one line a prospect, stars and the
+   composite side by side, the commitment named. */
+.rc-board .rc-prow { padding-top: 5px; padding-bottom: 5px; }
+@media (min-width: 761px) {
+  .rc-board .rc-board-head, .rc-board .rc-prow { grid-template-columns: 44px minmax(150px, 1.6fr) minmax(90px, 1fr) 170px 56px minmax(120px, 0.8fr); }
+  .rc-board .rc-prating { flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 8px; }
+  .rc-board .rc-prating .g { font-size: var(--fs-body-s); }
+}
+.rc-commit { display: inline-flex; align-items: center; gap: 6px; color: var(--text-primary); text-decoration: none; font-size: var(--fs-caption); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.rc-commit:hover span { text-decoration: underline; }
+</style>
 {% endblock %}

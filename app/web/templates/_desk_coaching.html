@@ -1,0 +1,54 @@
+{# The college desk's coaching panel (fragment). #}
+{% from "_jhsaa.html" import jh_tabs, jh_tabs_script %}
+{% from "_jhsaa_graphics.html" import finish_bars, trend_cell %}
+  {{ jh_tabs([('ret', 'Longest-serving head coaches', heads|length),
+              ('ready', 'Assistants ready to lead', ready|length)], 'cdesk') }}
+  <div class="jh-pane" data-pane="ret">
+  <table class="jh-desk-tbl">
+    <thead><tr><th>Head coach</th><th>Program</th><th class="num">Seasons</th><th class="num" title="Overall coaching grade, 20 to 80, as on Staff search">Grade</th><th>Last five seasons</th><th></th></tr></thead>
+    <tbody>
+    {% for r in heads %}
+    <tr>
+      <td><a href="{{ url_for('coach', coach_id=r.coach_id, u=u) }}">{{ r.name }}</a></td>
+      <td><a href="{{ url_for('teams', school=r.school, u=u) }}">{{ r.school }}</a> <span class="jh-chip ghost">{{ r.division }}</span></td>
+      <td class="num">{{ r.tenure }}</td><td class="num">{{ r.overall|round|int }}</td>
+      <td class="spark">{{ trend_cell(r.trend) }}</td>
+      <td>
+        <form method="post" action="{{ url_for('coach_retire', coach_id=r.coach_id) }}" class="jh-desk-act">
+          <input type="hidden" name="u" value="{{ u }}"><input type="hidden" name="next" value="{{ next_url }}">
+          <button type="submit" class="bl-pill" data-confirm="Retire {{ r.name }}? The {{ r.school }} head job opens.">Retire</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="6" class="jh-empty">No head coaches in this division.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="jh-pane" data-pane="ready" hidden>
+  {# One list per division: a bare school name means the coach's own division
+     to `coach_move`, so a row only offers programs it can actually reach. #}
+  {% for d, plist in programs_by_div.items() %}<datalist id="desk-programs-coach-{{ d }}">{% for p in plist %}<option value="{{ p }}">{% endfor %}</datalist>{% endfor %}
+  <table class="jh-desk-tbl">
+    <thead><tr><th>Assistant</th><th>Now at</th><th class="num">Seasons</th><th>Make head coach at</th></tr></thead>
+    <tbody>
+    {% for r in ready %}
+    <tr>
+      <td><a href="{{ url_for('coach', coach_id=r.coach_id, u=u) }}">{{ r.name }}</a></td>
+      <td><a href="{{ url_for('teams', school=r.school, u=u) }}">{{ r.school }}</a> <span class="jh-chip ghost">{{ r.division }}</span></td>
+      <td class="num">{{ r.tenure }}</td>
+      <td>
+        <form method="post" action="{{ url_for('coach_move', coach_id=r.coach_id) }}" class="jh-desk-act">
+          <input type="hidden" name="u" value="{{ u }}"><input type="hidden" name="dest_role" value="head">
+          <input type="hidden" name="next" value="{{ next_url }}">
+          <input type="text" name="dest_school" list="desk-programs-coach-{{ r.division }}" placeholder="{{ r.division }} program" aria-label="{{ r.division }} program for {{ r.name }}" required>
+          <button type="submit" class="bl-pill">Appoint</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="4" class="jh-empty">No assistant in this division is ready to lead a program.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {{ jh_tabs_script('cdesk') }}

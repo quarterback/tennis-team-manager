@@ -10,29 +10,37 @@
    carried as HIGH-SCHOOL classification colours.
    ============================================================ */
 
-/* ---- Section header ---- */
+/* ---- Section header ----
+   COMPACT (owner, 2026-12). Title row (title + one-line sub + pickers), class rail,
+   tabs, sub-rail. The band used to end 360-417px down a 900px window; the target is
+   under 230px so the first screen is the page's data, not its navigation. */
 .jh-head { background: var(--linen); }   /* the hero band (default look, owner 2026-11) */
-.jh-head-inner { max-width: var(--jh-measure); margin: 0 auto; padding: 32px 20px 0; }
+.jh-head-inner { max-width: var(--jh-measure); margin: 0 auto; padding: 12px 20px 0; }
 .jh-eyebrow {
   font-size: var(--fs-micro); font-weight: 700; letter-spacing: var(--ls-eyebrow);
   text-transform: uppercase; color: var(--text-kicker); text-decoration: none; display: inline-block;
 }
 a.jh-eyebrow:hover { color: var(--brand-strong); }
-.jh-titlerow { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.jh-titlerow { display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap; }
+.jh-titleblock { display: flex; align-items: baseline; gap: 14px; min-width: 0; flex: 1 1 360px; }
 .jh-title {
-  margin: 6px 0 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(var(--fs-display-xl), 5vw, 72px);
-  line-height: 1; letter-spacing: -0.03em; color: var(--text-primary);
+  margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-display-l);
+  line-height: 1.1; letter-spacing: -0.02em; color: var(--text-primary); white-space: nowrap;
 }
-.jh-sub { margin: 5px 0 0; font-size: var(--fs-body-l); color: var(--text-secondary); }
-.jh-headmeta { display: flex; gap: 18px; align-items: flex-end; }
-.jh-headmeta .k { display: block; font-size: var(--fs-micro); font-weight: 700; letter-spacing: var(--ls-eyebrow); text-transform: uppercase; color: var(--text-muted); }
-.jh-headmeta .v { display: block; font-family: var(--font-display); font-size: var(--fs-display-s); line-height: 1.1; color: var(--text-primary); }
+.jh-sub {
+  margin: 0; font-size: var(--fs-caption); color: var(--text-secondary); min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.jh-headmeta { display: flex; gap: 16px; align-items: baseline; }
+.jh-headmeta > div { display: flex; align-items: baseline; gap: 5px; }
+.jh-headmeta .k { font-size: var(--fs-caption); color: var(--text-muted); }
+.jh-headmeta .v { font-family: var(--font-display); font-size: var(--fs-title-m); font-weight: 700; color: var(--text-primary); }
 
-/* ---- The persistent scope bar: gender, classification, season ----
-   Not "tiny pills floating at the top-right": it is a full-width band under the
-   title that every JHSAA page carries, so the class you picked stays picked as you
-   move state → classification → district → school → player. */
-.jh-scope { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; padding: 12px 0 0; }
+/* The scope pickers sit at the end of the title row. Sport and season are
+   dropdowns; the class rail has its own row below because it is bounded and
+   switching it is the most common move in the section. */
+.jh-scope { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+.jh-scope .bl-select { padding-top: 4px; padding-bottom: 4px; }
 .jh-scope-group { display: flex; align-items: center; gap: 6px; }
 .jh-scope-label { font-size: var(--fs-micro); font-weight: 700; letter-spacing: var(--ls-eyebrow); text-transform: uppercase; color: var(--text-kicker); }
 .jh-seg { display: inline-flex; gap: 18px; }
@@ -43,36 +51,34 @@ a.jh-eyebrow:hover { color: var(--brand-strong); }
 .jh-seg a:hover { color: var(--text-primary); }
 .jh-seg a.on { box-shadow: inset 0 -4px 0 var(--ink); color: var(--text-primary); }
 
-.jh-class { display: inline-flex; gap: 4px 18px; flex-wrap: wrap; }
+.jh-navrows { display: flex; flex-direction: column; }
+.jh-class { display: flex; gap: 2px 16px; flex-wrap: wrap; margin-top: 4px; }
 .jh-class a {
-  padding: 8px 0; font-size: var(--fs-body-m); font-weight: 800; text-decoration: none;
+  padding: 5px 0; font-size: var(--fs-body-s); font-weight: 800; text-decoration: none;
   letter-spacing: .01em; color: var(--text-secondary); white-space: nowrap;
 }
 .jh-class a:hover { color: var(--text-primary); }
-.jh-class a.on { box-shadow: inset 0 -4px 0 var(--ink); color: var(--text-primary); }
-/* The class rail used to be a row of pills, and the selected pill took its
-   classification's chip colour (one `.jh-class a.on.c-*` rule per class, each
-   of which had to exist or the selected tab went white on white). It is a tab
-   row now (owner, 2026-11): the selected class is underlined in ink, so no
-   per-class rule is needed. The chip colours live on in `.jh-chip` below. */
+.jh-class a.on { box-shadow: inset 0 -3px 0 var(--ink); color: var(--text-primary); }
+/* The selected class is underlined in ink, so no per-class rule is needed. The
+   chip colours live on in `.jh-chip` below. */
 
-.jh-tabs { display: flex; gap: 0 24px; flex-wrap: wrap; flex-basis: 100%; margin-top: 10px; }
+.jh-tabs { display: flex; gap: 0 22px; flex-wrap: wrap; border-top: 1px solid var(--border-subtle); margin-top: 4px; }
 .jh-tabs a {
-  padding: 12px 0; font-size: var(--fs-body-s); font-weight: 700; white-space: nowrap;
+  padding: 8px 0; font-size: var(--fs-body-s); font-weight: 700; white-space: nowrap;
   text-decoration: none; color: var(--text-secondary);
 }
 .jh-tabs a:hover { color: var(--text-primary); }
 .jh-tabs a.on { box-shadow: inset 0 -4px 0 var(--ink); color: var(--text-primary); }
 
-/* The championship's three views (overview · draw · TOC). A quieter rail than the
-   section tabs above it — it selects WITHIN one destination, not between them. */
-.jh-subrail { display: flex; gap: 16px; padding: 10px 0 0; }
+/* A view's own sub-rail. Quieter than the tabs above it — it selects WITHIN one
+   destination, not between them. */
+.jh-subrail { display: flex; gap: 16px; padding: 6px 0 0; }
 .jh-subrail a {
   font-size: var(--fs-caption); font-weight: 700; text-decoration: none; color: var(--text-muted);
-  padding: 3px 0 8px; border-bottom: 2px solid transparent;
+  padding: 2px 0 6px; border-bottom: 2px solid transparent;
 }
 .jh-subrail a:hover { color: var(--brand-strong); }
-.jh-subrail a.on { color: var(--text-primary); border-bottom: 4px solid var(--ink); padding-bottom: 6px; }
+.jh-subrail a.on { color: var(--text-primary); border-bottom: 3px solid var(--ink); padding-bottom: 5px; }
 .jh-subrail .sep { width: 1px; align-self: stretch; background: var(--border-subtle); }
 
 /* The FLIGHT rail on the individual state tournaments — a second sub-rail one
@@ -1140,7 +1146,8 @@ table.jh-alum { min-width: 980px; }
 
 @media (max-width: 700px) {
   .jh-head-inner, .jh-shell { padding-left: 14px; padding-right: 14px; }
-  .jh-title { font-size: var(--fs-display-m); }
+  .jh-title { font-size: var(--fs-display-s); white-space: normal; }
+  .jh-sub { white-space: normal; }
   .jh-tabs { margin-left: 0; width: 100%; }
 }
 
@@ -1628,3 +1635,170 @@ body.jhx-panel-open .jhx-bar-inner { padding-right: min(400px, 100vw); }
   .jh-champ > div { min-width: 0; flex: 1 1 220px; }
   .jh-champ .sc { margin-left: 0; text-align: left; flex-basis: 100%; }
 }
+
+/* ============================================================
+   THE DENSITY PASS (owner, 2026-12): search button, hover cards (dense lists only),
+   search palette, the desk, and the word-sized graphics.
+   A win is a filled mark and a loss a hollow one, so the two differ in shape
+   and lightness and never by hue alone.
+   ============================================================ */
+.jh-find {
+  font: inherit; font-size: var(--fs-caption); font-weight: 700; cursor: pointer;
+  padding: 5px 12px; border-radius: var(--radius-sm); color: var(--text-primary);
+  background: var(--surface-card); border: 1px solid var(--border-default); min-height: 32px;
+}
+.jh-find:hover { background: var(--surface-hover); }
+.fm-content.jh-swapping { opacity: .55; transition: opacity .12s; }
+
+/* ---- hover cards ---- */
+.jh-pop {
+  position: absolute; z-index: 9000; width: 340px; max-width: calc(100vw - 16px);
+  background: var(--surface-card); color: var(--text-primary);
+  border: 1px solid var(--border-default); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md); font-size: var(--fs-caption);
+}
+.jh-pop-wait { padding: 14px; color: var(--text-muted); }
+.jh-card { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.jh-card header { display: flex; gap: 10px; align-items: flex-start; }
+.jh-card .mk { flex: 0 0 auto; display: flex; }
+.jh-card .id { min-width: 0; flex: 1; }
+.jh-card .nm { display: block; font-family: var(--font-display); font-size: var(--fs-title-m); font-weight: 700; color: var(--text-primary); text-decoration: none; line-height: 1.15; }
+.jh-card .nm:hover { text-decoration: underline; }
+.jh-card .sub { color: var(--text-secondary); margin-top: 2px; }
+.jh-card .sub a { color: var(--text-link); text-decoration: none; }
+.jh-card .now { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; color: var(--text-secondary); }
+.jh-card .now .rec { font-family: var(--font-display); font-size: var(--fs-display-s); color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.jh-card .spark { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-end; }
+.jh-card .spark > div { display: flex; flex-direction: column; gap: 3px; }
+.jh-card .spark .k, .jh-card .tot { color: var(--text-muted); }
+.jh-card .tot b { color: var(--text-primary); }
+.jh-card .hon { display: flex; flex-wrap: wrap; gap: 4px; }
+.jh-card .led > div { padding: 2px 0; color: var(--text-secondary); }
+.jh-card .led .y { color: var(--text-muted); font-variant-numeric: tabular-nums; display: inline-block; min-width: 3.2em; }
+.jh-card .led .m { color: var(--text-muted); }
+
+/* ---- search palette ---- */
+.jh-palette { position: fixed; inset: 0; z-index: 9500; background: color-mix(in oklab, var(--ink) 40%, transparent); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
+.jh-palette[hidden] { display: none; }
+.jh-pal-box { width: min(620px, calc(100vw - 24px)); background: var(--surface-card); border: 1px solid var(--border-default); border-radius: var(--radius-md); box-shadow: var(--shadow-md); overflow: hidden; }
+.jh-pal-box input { width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--border-subtle); padding: 16px 18px; font: inherit; font-size: var(--fs-body-l); background: transparent; color: var(--text-primary); }
+.jh-pal-box input:focus { outline: none; box-shadow: inset 0 -2px 0 var(--ink); }
+.jh-pal-box ul { list-style: none; margin: 0; padding: 4px 0; max-height: 50vh; overflow: auto; }
+.jh-pal-box li a { display: grid; grid-template-columns: 70px 1fr auto; gap: 10px; align-items: baseline; padding: 9px 18px; text-decoration: none; color: var(--text-primary); }
+.jh-pal-box li[aria-selected="true"] a, .jh-pal-box li a:hover { background: var(--surface-hover); }
+.jh-pal-box .k { font-size: var(--fs-caption); color: var(--text-muted); }
+.jh-pal-box .l { font-weight: 700; }
+.jh-pal-box .s { color: var(--text-muted); font-size: var(--fs-caption); }
+.jh-pal-note { margin: 0; padding: 0 18px 12px; color: var(--text-muted); font-size: var(--fs-caption); }
+.jh-pal-note:empty { display: none; }
+
+/* ---- the desk ---- */
+.jh-desk .bl-panel { margin-bottom: 16px; }
+.jh-desk-msg { margin: 0 0 12px; padding: 10px 14px; border-radius: var(--radius-md); background: var(--surface-card); border: 1px solid var(--border-default); font-weight: 700; }
+.jh-desk-h { margin: 14px 14px 6px; font-size: var(--fs-title-s); font-weight: 800; }
+.jh-desk-tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-body-s); }
+.jh-desk-tbl th { text-align: left; font-size: var(--fs-micro); font-weight: 800; text-transform: uppercase; letter-spacing: var(--ls-eyebrow); color: var(--text-muted); padding: 6px 10px; border-bottom: 1px solid var(--border-subtle); }
+.jh-desk-tbl td { padding: 7px 10px; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
+.jh-desk-tbl .num { text-align: right; font-variant-numeric: tabular-nums; }
+.jh-desk-tbl a { color: var(--text-link); text-decoration: none; }
+.jh-desk-tbl a:hover { text-decoration: underline; }
+.jh-desk-tbl .spark { white-space: nowrap; }
+.jh-desk-tbl .spark svg { vertical-align: middle; }
+.jh-desk-tbl .recs { display: block; color: var(--text-muted); font-size: var(--fs-caption); font-variant-numeric: tabular-nums; }
+.jh-desk-tbl .note { color: var(--text-secondary); font-size: var(--fs-caption); }
+.jh-desk-tbl input[type=text] { width: 190px; font: inherit; padding: 5px 8px; border: 1px solid var(--border-control, var(--border-default)); border-radius: var(--radius-sm); background: var(--surface-card); color: var(--text-primary); }
+.jh-desk-tbl input[type=checkbox] { width: 18px; height: 18px; }
+.jh-desk-act { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.jh-desk-act select { max-width: 420px; font: inherit; font-size: var(--fs-caption); padding: 5px 6px; }
+.jh-desk-act button, .jh-desk-commit button { cursor: pointer; min-height: 32px; }
+.jh-desk-filter, .jh-desk-commit { display: flex; gap: 12px; align-items: center; padding: 10px 14px; flex-wrap: wrap; }
+.jh-desk-filter .ct, .jh-desk-commit .ct { color: var(--text-muted); font-size: var(--fs-caption); }
+.jh-desk-wait { padding: 14px; color: var(--text-muted); margin: 0; }
+.jh-slot { color: var(--text-secondary); font-size: var(--fs-caption); }
+.jh-slot.good { color: var(--stat-good-strong); font-weight: 700; }
+.jh-slot.bad { color: var(--neg); }
+
+/* ---- word-sized graphics ---- */
+.jh-form, .jh-bars, .jh-line, .jh-career { display: inline-block; vertical-align: middle; overflow: visible; }
+.jh-form rect.w { fill: var(--stat-good-strong); }
+.jh-form rect.l { fill: none; stroke: var(--text-muted); stroke-width: 1.2; }
+.jh-form rect.t { fill: var(--border-strong); }
+.jh-bars rect.lv0 { fill: var(--border-subtle); }
+.jh-bars rect.lv1 { fill: var(--border-strong); }
+.jh-bars rect.lv2 { fill: var(--text-muted); }
+.jh-bars rect.lv3 { fill: var(--ink); }
+.jh-bars rect.lv4 { fill: var(--medal-gold); stroke: var(--ink); stroke-width: 1; }
+.jh-line polyline { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.jh-line .mid { stroke: var(--border-subtle); stroke-dasharray: 2 2; }
+.jh-line circle.st { fill: var(--ink); }
+.jh-line circle.gold { fill: var(--medal-gold); stroke: var(--ink); stroke-width: 1; }
+.jh-career .bg { fill: var(--surface-sunken, var(--surface-2)); }
+.jh-career .fg { fill: var(--ink); }
+.jh-career text { font-size: 10px; fill: var(--text-muted); }
+td.jh-leader { font-weight: 800; color: var(--text-primary); }
+
+/* The road a team took to (or toward) State, one node per postseason dual. */
+.jh-road { list-style: none; margin: 0; padding: 10px 14px 12px; display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 0; }
+.jh-road li { display: grid; grid-template-columns: auto; justify-items: center; position: relative; padding: 0 6px; min-width: 56px; flex: 0 0 auto; text-align: center; }
+.jh-road li + li::before { content: ""; position: absolute; top: 6px; left: -50%; width: 100%; height: 2px; background: var(--border-strong); z-index: 0; }
+.jh-road .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); background: var(--surface-card); position: relative; z-index: 1; box-sizing: border-box; }
+.jh-road li.w .dot { background: var(--ink); }
+.jh-road li.state .dot { border-color: var(--medal-gold); }
+.jh-road li.state.w .dot { background: var(--medal-gold); border-color: var(--ink); }
+.jh-road .nm { font-size: var(--fs-micro); font-weight: 700; color: var(--text-secondary); margin-top: 4px; white-space: nowrap; }
+.jh-road .r { font-size: var(--fs-micro); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* A dual's flights in card order, filled for the home side, hollow for away. */
+.jh-flights { display: inline-flex; gap: 3px; flex-wrap: wrap; }
+.jh-flights span { font-size: var(--fs-micro); font-weight: 800; padding: 3px 7px; border-radius: var(--radius-xs, 3px); border: 1.5px solid var(--ink); }
+.jh-flights span.h { background: var(--ink); color: var(--text-inverse); }
+.jh-flights span.a { background: transparent; color: var(--text-primary); }
+
+/* The schools directory's season line under each name. */
+.jh-dirnow { display: flex; gap: 8px; align-items: center; font-size: var(--fs-caption); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.jh-dualstrip { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 10px 0 14px; }
+.jh-dualstrip .k { font-size: var(--fs-caption); color: var(--text-muted); display: inline-flex; gap: 6px; align-items: center; }
+.jh-dualstrip .sw { display: inline-block; width: 12px; height: 12px; border: 1.5px solid var(--ink); border-radius: 2px; margin-left: 6px; }
+.jh-dualstrip .sw.h { background: var(--ink); }
+.jh-everyseason { padding: 12px 14px; overflow-x: auto; }
+
+/* The program/player/coach identity block, compacted (density pass 2026-12):
+   name first, then the class chips and mascot on the same line; address and the
+   season line below. Saves two rows above the schedule. */
+.jh-hqident { padding: 4px 0 10px; }
+.jh-hqident .jh-ident-body { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.jh-hqident .jh-ident-body > h1 { order: -1; margin: 0; }
+.jh-hqident .jh-ident-body > .mascot { margin-top: 0; }
+.jh-hqident .jh-ident-body > .where,
+.jh-hqident .jh-ident-body > .now { flex-basis: 100%; }
+.jh-hqident .jh-ident-body > .where { margin-top: 2px; }
+.jh-hqident .jh-ident-body > .now { margin-top: 6px; }
+.jh-progstrip > div { padding-top: 7px; padding-bottom: 7px; }
+.jh-crumb { margin-bottom: 6px; }
+.jh-deskhead { display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; margin: 4px 0 14px; }
+.jh-deskscope { display: flex; gap: 12px; align-items: center; }
+.jh-deskscope .ct { color: var(--text-muted); font-size: var(--fs-caption); }
+.jh-crest-mini { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; color: var(--text-inverse); font-size: 11px; font-weight: 800; }
+.bl-scorehdr .tform { margin-top: 6px; }
+.jh-trendcell { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.jh-trendcell .lt { font-size: var(--fs-caption); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.jh-trendcell .lt.muted { color: var(--text-muted); }
+/* Players of the Year as a class table (owner brief 2026-12). */
+.jh-poytbl .nm .ctx { display: block; }
+.jh-poytbl td { vertical-align: top; }
+/* Column definitions on a comparative table: one closed note, not paragraphs. */
+.jh-colnotes { padding: 8px 13px; font-size: var(--fs-caption); color: var(--text-secondary); }
+.jh-colnotes summary { cursor: pointer; font-weight: 700; color: var(--text-secondary); }
+.jh-colnotes dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 8px 0 2px; }
+.jh-colnotes dt { font-weight: 700; color: var(--text-primary); }
+.jh-colnotes dd { margin: 0; }
+/* The schools directory as tables (owner brief 2026-12). */
+.jh-dirtbl { margin: 0 0 4px; }
+.jh-dirtbl .jh-schoolcell { display: inline-flex; align-items: center; gap: 6px; }
+.jh-dirtbl td { white-space: nowrap; }
+.jh-dirtbl td.nm { white-space: normal; }
+.jh-dirtbl tr[hidden] { display: none; }
+.jh-dirtbl td { padding-top: 4px; padding-bottom: 4px; }
+.jh-dirtbl td { vertical-align: middle; }
+.jh-desk-scope { display: flex; gap: 12px; align-items: center; margin: 0 0 12px; font-size: var(--fs-caption); color: var(--text-secondary); }
+.jh-desk-scope label { display: inline-flex; gap: 8px; align-items: center; }

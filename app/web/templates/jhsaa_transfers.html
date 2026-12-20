@@ -37,6 +37,10 @@
 {% if hy_requested is defined and hy_requested %}{% set panes = [hist_tab, batch_tab, cand_tab, pend_tab] %}
 {% elif report is not none %}{% set panes = [batch_tab, cand_tab, pend_tab, hist_tab] %}
 {% elif candidates is not none %}{% set panes = [cand_tab, batch_tab, pend_tab, hist_tab] %}
+{# With moves queued for this offseason the page opens on them, so what is
+   about to happen is read before more is added (owner brief 2026-12); with
+   none queued the batch tool comes first, as before. Never history first. #}
+{% elif pending %}{% set panes = [pend_tab, batch_tab, cand_tab, hist_tab] %}
 {% else %}{% set panes = [batch_tab, cand_tab, pend_tab, hist_tab] %}{% endif %}
 
 <div class="bl-panel">

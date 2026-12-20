@@ -1,131 +1,112 @@
 {% extends "base.html" %}
+{% from "_ov.html" import mov, rk %}
 {% block title %}Play to Clinch — Dashboard{% endblock %}
 {% block content %}
+{# THE DASHBOARD (owner brief 2026-12): one universe, led by whatever the season
+   is doing now. The masthead already carries the season, the week, the signed
+   class and the advance button, so none of that repeats here; counts that never
+   change (programs, conferences, players) are gone; the link tiles duplicated
+   the nav. What stays is what moves when the world advances: the ranking and
+   its movement, the slate just played, the slate about to be played, the cut
+   line once it matters, and the champion once there is one. #}
+<div class="ov-wrap">
+{# The universe is switched from the masthead, so it is named here, not picked. #}
+<div class="ov-stage">
+  <h1>{{ uni_label }}</h1>
+  {# Weeks are told relative to now: the masthead carries the world clock, and
+     a division's schedule week can run ahead of it (D1's NIT lead weeks). #}
+  {% set left = d.total_weeks - d.week + 1 %}
+  <span class="wk">{{ d.stage_label }}{% if d.stage == 'regular' and left > 0 %} · {{ left }} week{{ '' if left == 1 else 's' }} left{% endif %}</span>
+</div>
+{% set show_conf = d.top_programs|selectattr('row.crec', 'ne', '0-0')|list|length > 0 %}
 
-<form method="get">
-<div class="bl-toolbar"><div class="bl-toolbar-inner">
-  <label class="bl-field"><span class="bl-field-label">Division</span>
-    <span class="bl-select-wrap"><select aria-label="Division and gender" class="bl-select" name="u" onchange="this.form.submit()" style="min-width:104px">
-      {% for val, dd, g, lbl in universes %}<option value="{{ val }}"{% if val == u %} selected{% endif %}>{{ lbl }}</option>{% endfor %}
-    </select></span></label>
-  <span style="font-size:16px;color:var(--text-muted)">{{ uni_label }} · {{ d.n_programs }} programs · {{ d.n_conferences }} conferences · simulated 2026 season</span>
-</div></div>
-</form>
-
-<div class="bl-dash">
-  <!-- Almanac KPI stat-cards -->
-  <div class="al-kpis">
-    {% if game %}
-    <div class="al-kpi"><div class="al-kpi-k">Season</div><div class="al-kpi-v">{{ game.year }}</div><div class="al-kpi-sub">№ {{ game.season_no }}</div></div>
-    <div class="al-kpi"><div class="al-kpi-k">World Week</div><div class="al-kpi-v">{{ game.week }}</div><div class="al-kpi-sub">{{ d.phase|replace('_',' ') }}</div></div>
+<div class="ov-grid">
+  <section class="ov-sec">
+    {% if d.champion %}
+    <div class="ov-champ"><span class="k">National champion</span>
+      <a href="{{ url_for('teams', school=d.champion, u=u) }}">{{ d.champion }}</a></div>
     {% endif %}
-    <div class="al-kpi"><div class="al-kpi-k">Programs</div><div class="al-kpi-v">{{ d.n_programs }}</div></div>
-    <div class="al-kpi"><div class="al-kpi-k">Conferences</div><div class="al-kpi-v">{{ d.n_conferences }}</div></div>
-    <div class="al-kpi"><div class="al-kpi-k">Players</div><div class="al-kpi-v">{{ "{:,}".format(d.n_players) }}</div></div>
-    {% if game and game.signed %}
-    <div class="al-kpi"><div class="al-kpi-k">Class Signed</div><div class="al-kpi-v">{{ game.signed }}</div></div>
-    {% endif %}
-    {% if d.top_programs %}
-    <a class="al-kpi al-kpi-link" href="{{ url_for('rankings', u=u) }}">
-      <div class="al-kpi-k">{{ 'Champion' if d.champion else 'No. 1' }}</div>
-      <div class="al-kpi-v sm">{{ d.champion or d.top_programs[0].row.school }}</div>
-      <div class="al-kpi-sub">{{ d.top_programs[0].row.record }}</div></a>
-    {% endif %}
-  </div>
+    <h2>{{ 'Final ranking' if d.champion else 'Ranking' }}
+      <span class="meta"><a href="{{ url_for('rankings', u=u) }}">All {{ d.n_programs }} programs</a></span></h2>
+    <table class="ov-tbl">
+      <thead><tr><th class="rkc">Rk</th><th class="mvc"></th><th>Program</th><th>Conf</th><th class="num">Record</th>{% if show_conf %}<th class="num">Conf</th>{% endif %}</tr></thead>
+      <tbody>
+      {% for t in d.top_programs %}{% set r = t.row %}
+      <tr{% if r.me %} class="me"{% endif %}>
+        <td class="rkc">{{ r.rk }}</td>
+        <td class="mvc">{{ mov(r.move, r.move_kind) }}</td>
+        <td class="nm"><a href="{{ url_for('teams', school=r.school, u=u) }}">{{ r.school }}</a></td>
+        <td class="ctx">{{ r.conf_abbr }}</td>
+        <td class="num">{{ r.rec }}</td>
+        {% if show_conf %}<td class="num ctx">{{ r.crec }}</td>{% endif %}
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
 
-  <!-- quick links -->
-  <div class="bl-quick" style="margin-top:14px">
-    <a class="bl-quickcard" href="{{ url_for('rankings', u=u) }}">
-      <span class="bl-quick-k">Power Index</span><span class="bl-quick-v">Full Rankings →</span></a>
-    <a class="bl-quickcard" href="{{ url_for('season_hub', u=u) }}">
-      <span class="bl-quick-k">Season Mode</span><span class="bl-quick-v">Advance week-by-week →</span></a>
-    <a class="bl-quickcard" href="{{ url_for('bracket', u=u) }}">
-      <span class="bl-quick-k">NCAA Bracket</span><span class="bl-quick-v">64-team field →</span></a>
-    <a class="bl-quickcard" href="{{ url_for('dual', u=u) }}">
-      <span class="bl-quick-k">Dual Simulator</span><span class="bl-quick-v">Run any matchup →</span></a>
-    <a class="bl-quickcard" href="{{ url_for('recruiting_hub_page', u=u) }}">
-      <span class="bl-quick-k">Recruiting HQ</span><span class="bl-quick-v">Juniors &amp; recruiting →</span></a>
-    <a class="bl-quickcard" href="{{ url_for('recruiting', u=u) }}">
-      <span class="bl-quick-k">Recruiting Board</span><span class="bl-quick-v">Prospect rankings →</span></a>
-    <a class="bl-quickcard" href="{{ url_for('junior_rankings', u=u) }}">
-      <span class="bl-quick-k">Junior Rankings</span><span class="bl-quick-v">Sortable junior tour →</span></a>
-    <a class="bl-quickcard" href="{{ url_for('intel_hub', u=u) }}">
-      <span class="bl-quick-k">Analytics Bureau</span><span class="bl-quick-v">God-mode talent intel →</span></a>
-  </div>
-
-  <div class="bl-board-grid" style="align-items:start">
-    <!-- Top programs -->
-    <div class="bl-panel">
-      <div class="bl-panel-head"><span class="bl-panel-title">Top programs</span>
-        <a class="bl-panel-meta" style="text-decoration:none" href="{{ url_for('rankings', u=u) }}">CTA Rankings · all {{ d.n_programs }} →</a></div>
-      <div class="bl-tablescroll">
-      <div class="bl-table" style="--bl-grid-cols: 34px auto 1fr 64px 88px">
-        <div class="bl-thead">
-          <span class="bl-th">RK</span><span class="bl-th"></span><span class="bl-th">SCHOOL</span>
-          <span class="bl-th num">REC</span><span class="bl-th num">PWR</span></div>
-        {% for t in d.top_programs %}
-        <div class="bl-row">
-          <span class="bl-rank {{ t.row.rank_class }}">{{ t.row.rk }}</span>
-          <span class="bl-crest sm" style="background:{{ t.color }}">{{ t.abbr }}</span>
-          <a class="bl-school" href="{{ url_for('teams', school=t.row.school, u=u) }}">{{ t.row.school }}</a>
-          <span class="bl-cell-num"><span class="bl-rec">{{ t.row.rec }}</span></span>
-          <span class="bl-cell-num"><span class="bl-stat power">{{ t.row.fmt(t.row.pi) }}</span></span>
-        </div>
+  <div class="ov-side">
+    {% if d.next %}
+    <section class="ov-sec">
+      <h2>This week's ranked duals<span class="meta">{% if d.next_n > d.next|length %}{{ d.next|length }} of {{ d.next_n }} · {% endif %}<a href="{{ url_for('season_schedule', u=u) }}">Schedule</a></span></h2>
+      <ul class="ov-res">
+        {% for x in d.next %}
+        <li><span class="who">{{ rk(x.ar) }}<a href="{{ url_for('teams', school=x.away, u=u) }}">{{ x.away }}</a><span class="vs">at</span>{{ rk(x.hr) }}<a href="{{ url_for('teams', school=x.home, u=u) }}">{{ x.home }}</a>{% if x.conf %}<span class="ov-tag conf">CONF</span>{% endif %}</span><span class="sc"></span></li>
         {% endfor %}
-      </div>
-      </div>
-    </div>
+      </ul>
+    </section>
+    {% endif %}
 
-    <div style="display:flex;flex-direction:column;gap:16px">
-      <!-- STR leaders -->
-      <div class="bl-panel">
-        <div class="bl-panel-head"><span class="bl-panel-title">STR leaders</span></div>
-        <div class="bl-tablescroll">
-        <div class="bl-table" style="--bl-grid-cols: 28px 1fr 52px 56px">
-          <div class="bl-thead">
-            <span class="bl-th">#</span><span class="bl-th">PLAYER</span>
-            <span class="bl-th num">W-L</span><span class="bl-th num">STR</span></div>
-          {% for p in d.leaders %}
-          <div class="bl-row">
-            <span class="bl-rank">{{ loop.index }}</span>
-            <a class="bl-school" href="{{ url_for('player', pid=p.pid, school=p.school, u=u) }}" style="display:flex;align-items:center;gap:6px;min-width:0">
-              <span class="bl-crest sm" style="background:{{ p.color }}">{{ p.abbr }}</span>
-              <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.name }}</span></a>
-            <span class="bl-cell-num"><span class="bl-rec">{{ p.w }}-{{ p.l }}</span></span>
-            <span class="bl-cell-num"><span class="bl-stat power">{{ "%.1f"|format(p.str) }}</span></span>
-          </div>
-          {% endfor %}
-        </div>
-        </div>
-      </div>
+    {% if d.last %}
+    <section class="ov-sec">
+      <h2>{% if d.stage == 'regular' and d.last_week %}Last week's results{% elif d.stage in ('ita', 'fall_portal') %}Preseason NIT, last round{% else %}Latest results{% endif %}
+        <span class="meta">ranked teams{% if d.last_n > d.last|length %} · {{ d.last|length }} of {{ d.last_n }}{% endif %}</span></h2>
+      <ul class="ov-res">
+        {% for x in d.last %}
+        <li><span class="who">{{ rk(x.wr) }}<a href="{{ url_for('teams', school=x.win, u=u) }}">{{ x.win }}</a><span class="vs">def.</span>{{ rk(x.lr) }}<a class="l" href="{{ url_for('teams', school=x.lose, u=u) }}">{{ x.lose }}</a>{% if x.upset %}<span class="ov-tag upset">UPSET</span>{% endif %}</span>
+          <span class="sc"><a href="{{ url_for('season_dual', dual_id=x.id, u=u) }}">{{ x.score }}</a></span></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
 
-      <!-- Bracket teaser -->
-      <div class="bl-panel">
-        <div class="bl-panel-head"><span class="bl-panel-title">NCAA top seeds</span>
-          <a class="bl-panel-meta" style="text-decoration:none" href="{{ url_for('bracket', u=u) }}">Full bracket →</a></div>
-        <div class="bl-panel-body" style="display:flex;flex-direction:column;gap:7px">
-          {% if d.champion %}<div class="bl-champ" style="margin-bottom:4px"><i class="fa-solid fa-trophy" aria-hidden="true"></i> Projected champion: <strong>{{ d.champion }}</strong></div>{% endif %}
-          {% for s in d.top_seeds %}
-          <div style="display:flex;align-items:center;gap:8px">
-            <span class="bl-rank" style="width:20px">{{ loop.index }}</span>
-            <span class="bl-crest sm" style="background:{{ s.color }}">{{ s.abbr }}</span>
-            <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ s.school }}
-              {% if s.autobid %}<span class="bl-badge tier-IVY" style="font-size:12px">AQ</span>{% endif %}</span>
-            <span class="bl-rec" style="font-size:15px">{{ s.rec }}</span>
-          </div>
-          {% endfor %}
-        </div>
-      </div>
-    </div>
+    {% if d.bubble %}{% set b = d.bubble %}
+    <section class="ov-sec">
+      <h2>Cut line<span class="meta">{{ b.at_large_spots }} at-large of {{ b.field }} · <a href="{{ url_for('projection', u=u) }}">Projection</a></span></h2>
+      <table class="ov-tbl">
+        <tbody>
+        {% for r in b.last_in %}<tr><td class="rkc">{{ r.seed }}</td><td class="nm"><a href="{{ url_for('teams', school=r.school, u=u) }}">{{ r.school }}</a> <span class="ctx">{{ r.conf }} · {{ r.bid }}</span></td><td class="num">{{ r.rec }}</td></tr>{% endfor %}
+        {% for r in b.first_out %}<tr{% if loop.first %} class="cut"{% endif %}><td class="rkc">{{ r.seed }}</td><td class="nm"><a href="{{ url_for('teams', school=r.school, u=u) }}">{{ r.school }}</a> <span class="ctx">{{ r.conf }} · out</span></td><td class="num">{{ r.rec }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+
+    {% if d.top_seeds and d.stage in ('selection', 'ncaa') %}
+    <section class="ov-sec">
+      <h2>NCAA top seeds<span class="meta"><a href="{{ url_for('bracket', u=u) }}">Bracket</a></span></h2>
+      <table class="ov-tbl"><tbody>
+        {% for s in d.top_seeds %}<tr><td class="rkc">{{ loop.index }}</td><td class="nm"><a href="{{ url_for('teams', school=s.school, u=u) }}">{{ s.school }}</a>{% if s.autobid %} <span class="ctx">AQ</span>{% endif %}</td><td class="num">{{ s.rec }}</td></tr>{% endfor %}
+      </tbody></table>
+    </section>
+    {% endif %}
+
+    {% if d.leaders %}
+    <section class="ov-sec">
+      <h2>Singles leaders<span class="meta"><a href="{{ url_for('rankings', u=u, view='singles') }}">All players</a></span></h2>
+      <table class="ov-tbl">
+        <thead><tr><th class="rkc">#</th><th>Player</th><th class="num">W-L</th><th class="num">STR</th></tr></thead>
+        <tbody>
+        {% for p in d.leaders %}
+        <tr><td class="rkc">{{ loop.index }}</td>
+          <td class="nm"><a href="{{ url_for('player', pid=p.pid, school=p.school, u=u) }}">{{ p.name }}</a> <span class="ctx">{{ p.school }}</span></td>
+          <td class="num">{{ p.w }}-{{ p.l }}</td><td class="num">{{ "%.1f"|format(p.str) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
   </div>
 </div>
-
-<style>
-.bl-dash{max-width:1180px;margin:0 auto;padding:16px}
-/* .bl-quick* card styles now live in the shared almanac.css */
-/* Dashboard tables are compact (≤5 narrow columns) — opt out of the global
-   640px wide-table floor so they fit a phone instead of overflowing. The
-   .bl-tablescroll wrappers remain as a safety net. */
-@media (max-width:720px){.bl-dash .bl-table{min-width:0}}
-</style>
+</div>
 {% endblock %}

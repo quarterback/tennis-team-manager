@@ -92,12 +92,9 @@
       {% endif %}
     </div>
     <div style="display:flex;flex-direction:column;gap:16px">
-      <div class="bl-panel"><div class="bl-panel-head"><span class="bl-panel-title">Profile</span></div>
+      <div class="bl-panel"><div class="bl-panel-head"><span class="bl-panel-title">Ratings</span></div>
         <div class="bl-panel-body"><table class="bl-protable"><tbody>
-          <tr><td>Role</td><td>{{ c.role_label|default('Head Coach') }}</td></tr>
           {% if c.home_country %}<tr><td>Nationality</td><td><span class="player-flag">{{ c.home_country|flags }}</span> {{ c.home_country|country_name }} <span style="font-size:16px;color:var(--text-muted)">({{ c.home_country|country_abbrev }})</span></td></tr>{% endif %}
-          {% if c.school %}<tr><td>Program</td><td>{{ c.school }} · {{ c.division }} {{ c.gender }}</td></tr>{% endif %}
-          {% if c.tenure %}<tr><td>Tenure</td><td>{{ c.tenure }} years</td></tr>{% endif %}
           {% if c.archetype %}<tr><td>Archetype</td><td>{{ c.archetype }}</td></tr>{% endif %}
           <tr><td>Development</td><td>{{ c.dev|round|int }}</td></tr>
           <tr><td>Recruiting</td><td>{{ c.rec|round|int }}</td></tr>
@@ -105,7 +102,8 @@
         </tbody></table></div>
       </div>
 
-      {% if career_path %}
+      {# One job is the header line; the path earns a panel once there is a move. #}
+      {% if career_path and career_path|length > 1 %}
       <div class="bl-panel"><div class="bl-panel-head"><span class="bl-panel-title"><i class="fa-solid fa-route" aria-hidden="true"></i> Career path</span></div>
         <div class="bl-panel-body">
           {% for job in career_path %}
@@ -122,7 +120,9 @@
       {% endif %}
 
       {% if c.school %}
-      <div class="bl-panel"><div class="bl-panel-head"><span class="bl-panel-title"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> Move coach</span>
+      {# Promote, move and retire change the save: behind Edit (owner brief 2026-12). #}
+      <details class="ov-edit" id="edit"><summary><span>Edit</span></summary><div class="ov-edit-body">
+      <div class="bl-panel"><div class="bl-panel-head"><span class="bl-panel-title">Move coach</span>
         </div>
         <div class="bl-panel-body">
           {% set others = staff | rejectattr('coach_id', 'equalto', c.coach_id) | list %}
@@ -195,6 +195,7 @@
           </form>
         </div>
       </div>
+      </div></details>
       {% endif %}
     </div>
   </div>

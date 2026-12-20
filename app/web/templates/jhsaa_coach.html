@@ -5,7 +5,7 @@
 {% set c = view.coach %}
 {{ jh_header(scope_view.scope, u, 'coaches', c.name,
              (view.seat.label ~ ' · ' ~ view.seat.school if view.seat else view.status) ~ ' · ' ~ view.profile,
-             [('Head coach', view.totals.record or '0-0'), ('Overall', c.overall or '—')]) }}
+             [], entity=true) }}
 
 <div class="jh-shell">
 <div class="jh-crumb">
@@ -19,7 +19,7 @@
     <h1>{{ c.name }}</h1>
     <div class="mascot">{% if view.seat %}{{ view.seat.label }} · <a href="{{ url_for('jhsaa_school', school=view.seat.school, u=u, g=view.gender, view='staff') }}">{{ view.seat.school }}</a> ({{ view.gender }}) · since {{ view.seat.since|cal }}{% else %}{{ view.status }}{% endif %}</div>
     <div class="where">{{ c.hometown }}{% if view.age %} · age {{ view.age }}{% endif %} {% if view.origin %} · {{ view.origin }}{% endif %}{% if view.alma %} · played at {{ view.alma }}{% endif %}</div>
-    <div class="now"><span class="rec">{{ view.totals.record or '0-0' }}</span><span class="bit">as a head coach · varsity</span></div>
+    {# The head record and every other career total live in the Career panel. #}
   </div>
 </div>
 
@@ -35,17 +35,21 @@
       {% if view.ledger %}
       <div class="tbl-scroll">
         <table class="jh-ledger minw">
-          <tr><th style="width:66px">Season</th><th style="width:150px">Program</th><th style="width:52px">Class</th>
-            <th style="width:96px">Role</th><th style="width:64px">Record</th><th style="width:64px">Team</th>
+          {# Program shows once the coach has had more than one; Team (how the
+             side did) only differs from Record in an assistant season. #}
+          {% set _many = view.ledger|map(attribute='school')|unique|list|length > 1 %}
+          {% set _asst = view.ledger|rejectattr('head')|list|length > 0 %}
+          <tr><th style="width:66px">Season</th>{% if _many %}<th style="width:150px">Program</th>{% endif %}<th style="width:52px">Class</th>
+            <th style="width:96px">Role</th><th style="width:64px">Record</th>{% if _asst %}<th style="width:64px">Team</th>{% endif %}
             <th style="width:92px">District</th><th style="width:130px">Finish</th><th>Honours</th></tr>
           {% for s in view.ledger %}
           <tr{% if not s.head %} style="color:var(--text-secondary)"{% endif %}>
             <td class="yr"><a href="{{ url_for('jhsaa_school', school=s.school, year=s.world_year, u=u, g=s.gender) }}">{{ s.season_year|cal }}</a></td>
-            <td style="font-size:14px"><a href="{{ url_for('jhsaa_school', school=s.school, year=s.world_year, u=u, g=s.gender) }}" style="color:inherit">{{ s.school }}</a></td>
+            {% if _many %}<td style="font-size:14px"><a href="{{ url_for('jhsaa_school', school=s.school, year=s.world_year, u=u, g=s.gender) }}" style="color:inherit">{{ s.school }}</a></td>{% endif %}
             <td style="font-variant-numeric:normal">{{ s.class }}</td>
             <td style="white-space:nowrap">{% if s.head %}<b>{{ s.role }}</b>{% else %}{{ s.role }}{% endif %}</td>
             <td>{% if s.head %}<b>{{ s.record }}</b>{% else %}—{% endif %}</td>
-            <td>{{ s.team_record or '—' }}</td>
+            {% if _asst %}<td>{{ s.team_record or '—' }}</td>{% endif %}
             <td>{% if s.district_place == 1 %}<b>1st</b>{% elif s.district_place %}{{ s.district_place }}{{ {1:'st',2:'nd',3:'rd'}.get(s.district_place if s.district_place < 20 else s.district_place % 10, 'th') }}{% endif %}{% if s.district_record %} <span style="color:var(--text-faint)">{{ s.district_record }}</span>{% endif %}</td>
             <td style="font-variant-numeric:normal;font-size:14px">
               {% if s.champion %}<span class="jh-chip gold">{{ s.class }} CHAMPION</span>{% else %}{{ s.finish }}{% endif %}
@@ -134,7 +138,10 @@
       {% endif %}
     </div>
 
-    <div class="bl-panel" id="edit">
+    {# Moving, retiring and re-rating sit behind the Edit control (owner brief
+       2026-12). `#edit` still lands here and opens it. #}
+    <details class="ov-edit" id="edit"{{ ' open' if msg }}><summary><span>Edit</span></summary><div class="ov-edit-body">
+    <div class="bl-panel">
       <div class="bl-panel-head"><span class="bl-panel-title">Edit coach</span></div>
       <datalist id="jh-coach-schools">{% for n in schools %}<option value="{{ n }}">{% endfor %}</datalist>
       <form method="post" action="{{ url_for('editor_jhsaa_coach') }}" class="jh-form-row">
@@ -171,6 +178,7 @@
       </form>
       </details>
     </div>
+    </div></details>
   </div>
 </div>
 </div>
