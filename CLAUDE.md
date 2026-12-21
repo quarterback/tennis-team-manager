@@ -5179,7 +5179,9 @@ was a school marker, shipped "Baptist HS High School".
   every rollover by `world.enforce_intl_cap` — no grandfathering: each roster keeps its BEST
   internationals and the rest relocate to a program with room or leave the sim. Read the share
   ONCE per operation (`worldconfig.active_intl_cap()`, None = off, every helper then admits
-  everyone); `advance_week` warms it before any transaction. Hand-picked portal/pro moves are
+  everyone); `advance_week` warms it before any transaction. US territories (PR, USVI, Guam,
+  American Samoa, N. Mariana Is.) are DOMESTIC (`ncaa.US_TERRITORIES`), whether a player
+  carries US + a territory flag or the bare code — owner correction 2026-12. Hand-picked portal/pro moves are
   not gated (owner god-mode) — the next rollover brings that roster into line. Programs never
   close, so the sim shows talent dilution, not folding.
 - **Service academies are US-citizens-ONLY — a HARD gate, not a low share (owner rule

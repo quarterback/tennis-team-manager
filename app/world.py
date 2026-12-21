@@ -48,7 +48,7 @@ from .ncaa import (Program, load_division, build_roster, reset_caches, _roster_c
                    REGION_ADJACENT, ROSTER_SIZE, SCHOLARSHIP_SLOTS, roster_cap,
                    autogen_walkons, admits_nationality, blocked_schools_for,
                    is_domestic_player, us_only_program, lineup_size, walkon_talent,
-                   intl_limit, intl_count, cap_admits)
+                   intl_limit, intl_count, cap_admits, US_TERRITORIES)
 from .recruiting import (program_appeal, recruit_caliber, recruit_academic01,
                          perceived_caliber, consensus_caliber,
                          home_region, academic_gate, GEO_WEIGHT, FAC_WEIGHT, ACA_PULL,
@@ -3646,7 +3646,9 @@ def refill_walkons(rosters: dict, year: int, seed: int) -> int:
             us_fn = None
             for k in range(need):
                 name, country = name_fn()
-                if (intl_share is not None and country not in ("US", "USA", "United States", "")
+                if (intl_share is not None
+                        and country not in ("US", "USA", "United States", "")
+                        and country not in US_TERRITORIES
                         and intl_count(roster) + 1 > intl_limit(len(roster) + 1, intl_share)):
                     # International roster cap reached: this seat goes to an American.
                     if us_fn is None:

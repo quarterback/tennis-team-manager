@@ -131,3 +131,18 @@ def test_world_route_toggles_and_sets_the_size(cap_off):
     assert worldconfig.intl_cap_share() == pytest.approx(0.30)
     c.post("/world/intl-cap", data={"on": "0"})
     assert not worldconfig.intl_cap_enabled()
+
+
+def test_us_territories_are_not_international():
+    """Puerto Rico and the other territories are American for the cap (and for
+    the service academies), whether a player carries US + a territory flag or
+    the bare territory code some generators still emit."""
+    from types import SimpleNamespace as NS
+    from app import ncaa
+    for code in ("PR", "VI", "GU", "AS", "MP"):
+        assert ncaa.is_domestic_player(NS(country=code))
+        assert ncaa.is_domestic_player(NS(country="US", secondary_country=code))
+        assert ncaa.admits_nationality("Army", NS(country=code))
+    assert not ncaa.is_domestic_player(NS(country="DO"))
+    roster = [NS(country="PR")] * 4 + [NS(country="FR")] * 2
+    assert ncaa.intl_count(roster) == 2
