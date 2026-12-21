@@ -595,6 +595,12 @@ SERVICE_ACADEMIES = frozenset({
     "Navy",              # USNA (Annapolis)
 })
 _DOMESTIC_COUNTRIES = {"US", "USA", "United States", ""}
+# US territories: their people are US citizens (American Samoa: US nationals), so
+# they are domestic for the service-academy gate and the international roster cap.
+# Some generators still emit a bare territory code as the player's country (a
+# Puerto Rican drawn from the Latin America mix, an American Samoan from the
+# Pacific Islands mix) instead of US + secondary flag; this catches both shapes.
+US_TERRITORIES = frozenset({"PR", "VI", "GU", "AS", "MP"})
 
 
 def us_only_program(school: str) -> bool:
@@ -605,11 +611,13 @@ def us_only_program(school: str) -> bool:
 def is_domestic_player(player) -> bool:
     """Whether a player counts as American. Prefers the `domestic` flag that
     `generate_prospect` wires from the nation, falling back to the country code
-    (so a bare/partial Prospect still classifies). PR/USVI/Guam kids are domestic
-    (US citizens) even though they carry a dual-territory flag."""
+    (so a bare/partial Prospect still classifies). Every US territory (PR, USVI,
+    Guam, American Samoa, N. Mariana Is.) is domestic, whether the player carries
+    US + a territory flag or the bare territory code."""
     if getattr(player, "domestic", False):
         return True
-    return str(getattr(player, "country", "") or "") in _DOMESTIC_COUNTRIES
+    country = str(getattr(player, "country", "") or "")
+    return country in _DOMESTIC_COUNTRIES or country in US_TERRITORIES
 
 
 def admits_nationality(school: str, player) -> bool:

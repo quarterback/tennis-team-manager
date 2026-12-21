@@ -44,3 +44,15 @@ At a real rollover, graduation and signings set how many seats are open.
 Programs never close, so the sim can show talent dilution but not folding. Green-card
 holders aren't distinguished from other non-US players. There's no phase-in date: the
 cap applies from the next signing and the next rollover after it's switched on.
+
+## Addendum: US territories are not international (owner correction 2026-12)
+
+Puerto Rico, the US Virgin Islands, Guam, American Samoa and the Northern Mariana
+Islands are American for the cap and the service academies. The recruit board
+already wrote territory kids as `US` + a territory flag, but two name mixes still
+emit the bare code (Puerto Rico is 13% of the Latin America draw, American Samoa
+6% of Pacific Islands), so those players fell through `is_domestic_player`. On a
+year-0 world that was 7 Puerto Ricans and 15 American Samoans counted as
+international (107 other territory players were already fine). The check now
+treats `ncaa.US_TERRITORIES` as domestic in either shape, and the cap's walk-on
+swap uses the same set.
