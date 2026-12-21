@@ -344,6 +344,17 @@
       </label>
 
       <div class="ob-field">
+        <span class="ob-field-k">International roster cap</span>
+        <div class="ob-checks">
+          <label class="ob-chk"><input type="checkbox" name="intl_cap" value="on"{% if intl_cap %} checked{% endif %}> Cap internationals per team</label>
+          <span class="ob-chk-sep"></span>
+          <label class="ob-chk">at most
+            <input type="number" name="intl_cap_pct" min="0" max="100" step="1" value="{{ intl_cap_pct }}"
+                   aria-label="International cap, percent of each roster" style="width:4.5em"> % of each roster</label>
+        </div>
+      </div>
+
+      <div class="ob-field">
         <span class="ob-field-k">Your team</span>
         <div class="ob-seg" id="ob-tp-gender">
           <label><input type="radio" name="tp_gender" value="men" checked><span>Men</span></label>

@@ -880,6 +880,8 @@ def create_app(boot_warm: bool = True) -> Flask:
                                weight_scale=worldconfig.WEIGHT_SCALE,
                                intl_share=worldconfig.intl_share(),
                                intl_share_choices=worldconfig.INTL_SHARE_CHOICES,
+                               intl_cap=worldconfig.intl_cap_enabled(),
+                               intl_cap_pct=round(worldconfig.intl_cap_share() * 100),
                                programs_by_universe=all_programs_by_universe(),
                                user_program=worldconfig.user_program(),
                                saved_mixes=worldconfig.saved_mixes(),
@@ -911,6 +913,11 @@ def create_app(boot_warm: bool = True) -> Flask:
         from app import worldconfig
         worldconfig.set_name_preset(request.form.get("name_preset", "tennis_global"))
         worldconfig.set_intl_share(request.form.get("intl_share"))
+        # International roster cap: chosen up front so the first recruiting cycle
+        # respects it; year-0 rosters come into line at the first rollover.
+        worldconfig.set_intl_cap(request.form.get("intl_cap") == "on")
+        if (request.form.get("intl_cap_pct") or "").strip():
+            worldconfig.set_intl_cap_share(request.form.get("intl_cap_pct"))
         worldconfig.set_active(request.form.getlist("divisions"), request.form.getlist("genders"))
         # Coached program (career mode). Value is "division|gender|school", or empty
         # for spectate-only. The coached universe is force-activated so it always
