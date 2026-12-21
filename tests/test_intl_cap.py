@@ -146,3 +146,10 @@ def test_us_territories_are_not_international():
     assert not ncaa.is_domestic_player(NS(country="DO"))
     roster = [NS(country="PR")] * 4 + [NS(country="FR")] * 2
     assert ncaa.intl_count(roster) == 2
+
+
+def test_start_page_offers_the_cap(cap_off):
+    from app.web.server import create_app
+    c = create_app().test_client()
+    html = c.get("/start").get_data(as_text=True)
+    assert 'name="intl_cap"' in html and 'name="intl_cap_pct"' in html
