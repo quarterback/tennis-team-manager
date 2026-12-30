@@ -28,3 +28,55 @@ jobs:
           name: Play-to-Clinch-${{ matrix.chip }}
           path: dist/Play-to-Clinch-*.zip
           if-no-files-found: error
+
+  # Both builds must pass. Serialize only writes to the shared release.
+  # A slow, stale build must not evict a newer publisher waiting its turn.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency:
+      group: mac-beta-1
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: zips
+      - name: Replace the public Mac downloads with this build
+        run: |
+          set -euo pipefail
+          mv zips/Play-to-Clinch-Apple-Silicon/*.zip Play-to-Clinch-Mac-Apple-Silicon.zip
+          mv zips/Play-to-Clinch-Intel/*.zip Play-to-Clinch-Mac-Intel.zip
+          cat > notes.md <<'NOTES'
+          Under Assets, download the ZIP for your Mac:
+
+          - **Play-to-Clinch-Mac-Apple-Silicon.zip** for Macs with an Apple chip (M1 or newer, 2020 and later).
+          - **Play-to-Clinch-Mac-Intel.zip** for older Macs with an Intel chip.
+
+          Not sure which you have? Open the Apple menu and choose **About This Mac**.
+
+          1. Double-click the ZIP to unpack **Play to Clinch**.
+          2. The first time, right-click (or Control-click) the app and choose **Open**, then **Open** again. This is an unsigned beta, so macOS asks once.
+          3. Choose **College tennis** to coach a team or follow a league. Choose **High school tennis** to simulate seasons in Jefferson.
+
+          Each mode saves separately on your Mac. Quit and reopen the game to switch modes. The first week of a new world can take a minute or two. No Python installation or game account is required.
+          NOTES
+          echo "" >> notes.md
+          echo "Updated $(date -u +'%Y-%m-%d %H:%M UTC') from build ${GITHUB_SHA:0:7}." >> notes.md
+          # Jobs enter this queue in build completion order, not push order.
+          head_sha=$(gh api "repos/$GH_REPO/git/ref/heads/desktop-mac" --jq '.object.sha')
+          if [[ "$GITHUB_SHA" != "$head_sha" ]]; then
+            echo "Skipping publication of $GITHUB_SHA. The desktop-mac branch is at $head_sha."
+            exit 0
+          fi
+          if ! gh release view mac-beta-1 > /dev/null 2>&1; then
+            gh release create mac-beta-1 --prerelease --notes-file notes.md \
+              --title 'Play to Clinch for Mac — Beta'
+          fi
+          gh release upload mac-beta-1 Play-to-Clinch-Mac-Apple-Silicon.zip Play-to-Clinch-Mac-Intel.zip --clobber
+          gh release edit mac-beta-1 --notes-file notes.md --title 'Play to Clinch for Mac — Beta'
