@@ -12,6 +12,7 @@ outdoor, wind, heat, and crowd traits rather than clay/grass surface ratings.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Mapping
 
 GRADE_MIN, GRADE_MAX = 20, 80
@@ -176,6 +177,29 @@ def _legacy_to_rich(data: Mapping[str, float]) -> dict[str, float]:
         "leadership": mental,
         "training_drive": _avg((stam, mental)),
     }
+
+
+@lru_cache(maxsize=65536)
+def _overall_of(values: tuple) -> float:
+    return sum(OVERALL_WEIGHTS[a] * clamp_grade(float(v))
+               for a, v in zip(RICH_ATTRS, values)) / _WEIGHT_TOTAL
+
+
+def overall_of_grades(data: Mapping[str, float]) -> float | None:
+    """`PlayerAttributes(data).overall_grade()` without building the object.
+
+    Asking how good a player is used to construct a PlayerAttributes — clamping
+    all 51 grades into a fresh dict — on every call, and one week of a
+    four-division world asks about a million times (58M clamp calls). The answer
+    is a pure function of the 51 values, so it is memoised on them: the same
+    products summed in the same RICH_ATTRS order, so the float is identical to
+    the uncached path, and a mutated grade dict is a different key, so there is
+    nothing to invalidate. Returns None for a partial/legacy dict, which the
+    caller sends down the full normaliser."""
+    try:
+        return _overall_of(tuple([data[a] for a in RICH_ATTRS]))
+    except (KeyError, TypeError):
+        return None
 
 
 def normalize_grades(data: Mapping[str, float] | None) -> dict[str, float]:
