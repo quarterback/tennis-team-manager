@@ -22,3 +22,42 @@ jobs:
           name: Play-to-Clinch-Windows-x64
           path: dist/Play-to-Clinch-Windows-x64.zip
           if-no-files-found: error
+
+  # Every green build replaces the public Windows download, so the link people
+  # already have never serves an older copy than the newest tested build. The
+  # build job above starts the packaged game in both modes before it zips.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Play-to-Clinch-Windows-x64
+      - name: Replace the public Windows download with this build
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'NOTES'
+          Download **Play-to-Clinch-Windows-x64.zip** under Assets for a 64-bit Windows PC.
+
+          1. Right-click the ZIP and choose **Extract All**.
+          2. Open the extracted folder and double-click **Play to Clinch.exe**. Keep the **_internal** folder beside it.
+          3. Choose **College tennis** to coach a team or follow a league. Choose **High school tennis** to simulate seasons in Jefferson.
+
+          Each mode saves separately on your PC. Quit and reopen the game to switch modes. The first week of a new world can take a minute or two.
+
+          This is an unsigned beta. Windows may show an unknown publisher warning. The game uses [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). No Python installation or game account is required.
+          NOTES
+          echo "" >> notes.md
+          echo "Updated $(date -u +'%Y-%m-%d %H:%M UTC') from build ${GITHUB_SHA:0:7}." >> notes.md
+          if ! gh release view windows-beta-1 > /dev/null 2>&1; then
+            gh release create windows-beta-1 --prerelease --notes-file notes.md \
+              --title 'Play to Clinch for Windows (64-bit) — Beta'
+          fi
+          gh release upload windows-beta-1 Play-to-Clinch-Windows-x64.zip --clobber
+          gh release edit windows-beta-1 --notes-file notes.md \
+            --title 'Play to Clinch for Windows (64-bit) — Beta'
