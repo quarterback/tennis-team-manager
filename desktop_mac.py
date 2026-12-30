@@ -4,7 +4,7 @@ import subprocess
 
 
 def support():
-    return Path.home() / "Library" / "Application Support" / TITLE
+    return Path.home() / "Library" / "Application Support" / "Play to Clinch"
 
 
 def choose_mode(*, check=False):
