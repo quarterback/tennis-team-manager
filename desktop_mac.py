@@ -15,13 +15,16 @@ def support():
     return Path.home() / "Library" / "Application Support" / TITLE
 
 
-def choose_mode():
+def choose_mode(*, check=False):
     result = subprocess.run([
         "/usr/bin/osascript", "-e",
         'button returned of (display dialog "College Tennis — Coach a team or follow the league.\n\n'
         'High School Tennis — Simulate seasons in Jefferson and follow players over time.\n\nEach game saves automatically on this Mac." with title "Play to Clinch" '
-        'buttons {"Quit", "High School", "College"} default button "College")'
+        'buttons {"Quit", "High School", "College"} default button "College"'
+        + (' giving up after 1)' if check else ')')
     ], capture_output=True, text=True, check=True)
+    if check:
+        return
     return {"College": "college", "High School": "lab", "Quit": None}[result.stdout.strip()]
 
 
@@ -72,7 +75,7 @@ def game_app(mode):
 
 @contextlib.contextmanager
 def serving(mode, port):
-    from waitress import create_server
+    from waitress import create_server, wasyncore
     from werkzeug.wrappers import Response
     app = game_app(mode)
     host = f"127.0.0.1:{port}"
@@ -89,15 +92,20 @@ def serving(mode, port):
         return app(environ, start_response)
 
     # One stable origin per mode keeps WebKit preferences across restarts.
-    server = create_server(local, host="127.0.0.1", port=port, threads=6)
+    connections = {}
+    server = create_server(local, map=connections, host="127.0.0.1", port=port, threads=6)
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     try:
         yield origin + ("/jhsaa-lab" if mode == "lab" else "/")
     finally:
         server.task_dispatcher.shutdown(cancel_pending=False, timeout=120)
-        server.close()
-        thread.join(timeout=2)
+        # Close the sockets on the thread polling them. Closing them from the
+        # Cocoa thread can interrupt select() with EBADF on macOS.
+        server.trigger.pull_trigger(lambda: wasyncore.close_all(map=connections))
+        thread.join(timeout=5)
+        if thread.is_alive():
+            raise RuntimeError("The game server did not stop.")
 
 
 def play():
@@ -134,6 +142,8 @@ def smoke_test(mode):
                     response = conn.getresponse()
                     assert response.status == 200 and match.encode() in response.read()
             if sys.platform == "darwin":
+                if mode == "college":
+                    choose_mode(check=True)
                 check_window(url, expected)
 
 
@@ -146,6 +156,19 @@ def check_window(url, expected):
         try:
             if window.events.loaded.wait(45):
                 result.append(window.evaluate_js("document.querySelector('h1').innerText"))
+                if expected == "Start your league":
+                    # A POST from the actual WebKit origin must pass the local guard.
+                    from queue import Queue
+                    posted = Queue()
+                    window.evaluate_js("""
+                        fetch('/world/mix/delete', {method:'POST',
+                          headers:{'Content-Type':'application/json'},
+                          body:JSON.stringify({name:'empty-smoke-test'})})
+                          .then(r => r.status)
+                    """, callback=posted.put)
+                    status = posted.get(timeout=15)
+                    if status != 200:
+                        result.append(status)
         finally:
             window.destroy()
     webview.start(verify)
@@ -169,6 +192,9 @@ def main():
 if __name__ == "__main__":
     multiprocessing.freeze_support()
     if sys.argv[1:2] == ["--smoke-test"]:
+        errors = []
+        threading.excepthook = lambda details: errors.append(details.exc_value)
         smoke_test(sys.argv[2])
+        assert not errors, errors
     else:
         main()
