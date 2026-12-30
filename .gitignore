@@ -10,3 +10,8 @@ venv/
 .DS_Store
 scripts/out/
 .write_probe
+
+.venv-mac/
+/build/
+/dist/
+/Play to Clinch.spec

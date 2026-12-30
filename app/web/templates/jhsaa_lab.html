@@ -8,12 +8,17 @@
 <div class="jh-shell">
 <div class="jh-ident" style="margin-bottom:14px">
   <div class="jh-ident-body">
+    {% if config.DESKTOP_GAME %}
+    <h1>High school tennis</h1>
+    <div class="where">Follow Jefferson’s high school teams from season to season. College tennis has a separate save.</div>
+    {% else %}
     <h1>JHSAA lab</h1>
     <div class="where">
       Standalone JHSAA seasons, run apart from the college and pro game. No world
       advance and no college universe. This process is bound to its own
       database (<code>{{ db_path }}</code>), separate from your real save.
     </div>
+    {% endif %}
   </div>
 </div>
 
@@ -49,18 +54,19 @@
 </div>
 {% endif %}
 
+{% if exists or not config.DESKTOP_GAME %}
 <div class="bl-panel">
-  <div class="bl-panel-head"><span class="bl-panel-title">Current lab world</span></div>
+  <div class="bl-panel-head"><span class="bl-panel-title">Current season</span></div>
   <div class="bl-panel-body" style="padding:12px">
     {% if exists %}
     <p class="bit"><b>{{ years_archived }}</b> season{{ '' if years_archived == 1 else 's' }}
       archived here, latest is {{ season_year|cal }}.
-      <a href="{{ url_for('jhsaa_front') }}">Browse it at /jhsaa</a> ·
+      <a href="{{ url_for('jhsaa_front') }}">View results</a> ·
       <a href="{{ url_for('research_export') }}">Export any of them as CSV/JSON</a>.
       Program history, honours and records accumulate across every season
       you advance through in one continuous world.</p>
     {% else %}
-    <p class="bit">No lab world yet. Generate one below to start.</p>
+    <p class="bit">Start your first season below.</p>
     {% endif %}
   </div>
 </div>
@@ -88,21 +94,21 @@
   </div>
 </div>
 
+{% endif %}
 <div class="bl-panel">
-  <div class="bl-panel-head"><span class="bl-panel-title">Start a fresh world</span></div>
+  <div class="bl-panel-head"><span class="bl-panel-title">{{ 'Start over' if exists else 'Play your first season' }}</span></div>
   <div class="bl-panel-body">
-    <form method="post" action="{{ url_for('jhsaa_lab_generate') }}">
-      <label class="s">Salt (optional; leave blank for a random one)
+    <form method="post" action="{{ url_for('jhsaa_lab_generate') }}"
+          {% if exists %}onsubmit="return confirm('Replace your high school game? This will erase all of its seasons.')"{% endif %}>
+      <label class="s">World seed (optional)
         <input type="text" name="salt" placeholder="e.g. run-014" {{ 'disabled' if job_running }}></label>
       <button type="submit" class="bl-run-big" style="width:auto;height:36px;margin-top:10px;padding:0 16px;font-size:16px" {{ 'disabled' if job_running }}>
-        Generate new season (both genders)
+        Start a new game
       </button>
     </form>
     <p class="bit" style="margin-top:10px">
-      Wipes this database and starts a new lab world at year one, with
-      new cohorts and a fresh salt if none is given. To add a season to the
-      current world, use Advance above. This runs in the background (about 10
-      minutes cold), and this page shows progress and refresh itself until it's done.
+      {% if exists %}Starting over deletes your high school history. Use Advance to keep playing your current game.{% endif %}
+      The game simulates both boys’ and girls’ seasons. This can take several minutes. Leave the game open while it runs.
     </p>
   </div>
 </div>

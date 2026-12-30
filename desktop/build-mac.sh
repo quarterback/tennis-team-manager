@@ -1,0 +1,23 @@
+#!/bin/bash
+# Run from a source checkout on a Mac with Python 3.11+.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ $(uname -s) == Darwin ]] || { echo 'Run this build on macOS.' >&2; exit 1; }
+python3 -c 'import sys; assert sys.version_info >= (3,11), "Use Python 3.11 or newer"'
+python3 -m venv .venv-mac
+source .venv-mac/bin/activate
+python -m pip install -r desktop/requirements.txt
+mkdir -p build
+python -c "from resvg_py import svg_to_bytes; open('build/logo.png','wb').write(svg_to_bytes(svg_path='app/web/static/assets/logo-mark.svg', width=1024, height=1024))"
+python -m PyInstaller --noconfirm --clean --windowed --name "Play to Clinch" \
+    --osx-bundle-identifier org.playtoclinch.local --icon build/logo.png \
+    --hidden-import webview.platforms.cocoa --specpath . --paths analytics --collect-all ptc_analytics \
+    --add-data app/web/templates:app/web/templates --add-data app/web/static:app/web/static \
+    --add-data generators/data:generators/data --add-data data:data \
+    --add-data docs:docs desktop_mac.py
+app='dist/Play to Clinch.app'
+for mode in college lab; do
+    "$app/Contents/MacOS/Play to Clinch" --smoke-test "$mode"
+done
+ditto -c -k --sequesterRsrc --keepParent "$app" "dist/Play-to-Clinch-$(uname -m).zip"
+echo "Built $PWD/$app"

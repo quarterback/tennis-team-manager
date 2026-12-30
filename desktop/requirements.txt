@@ -1,0 +1,6 @@
+Flask>=3.1,<4
+waitress==3.0.2
+pywebview==6.2.1
+pyinstaller==6.22.3
+resvg-py>=0.2
+Pillow>=10
