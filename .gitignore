@@ -15,3 +15,5 @@ scripts/out/
 /build/
 /dist/
 /Play to Clinch.spec
+
+.venv-windows/

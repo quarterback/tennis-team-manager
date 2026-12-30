@@ -1,0 +1,24 @@
+name: Build Play to Clinch for Windows
+on:
+  push:
+    branches: [desktop-windows]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - run: ./desktop/build-windows.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Play-to-Clinch-Windows-x64
+          path: dist/Play-to-Clinch-Windows-x64.zip
+          if-no-files-found: error
