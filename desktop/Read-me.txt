@@ -1,0 +1,20 @@
+Play to Clinch for 64-bit Windows
+
+Extract the whole ZIP to a folder and open Play to Clinch.exe. Keep the
+_internal folder next to the game. You can make a shortcut to the EXE.
+
+Choose College tennis to coach a team or follow a league. Choose High school
+tennis to run seasons in Jefferson. Quit and reopen to change modes.
+Creating a league or playing the first week can take several minutes.
+
+The game saves automatically on this PC. Wait for the simulation to finish
+before quitting. Starting over replaces the current game in that mode.
+To share the game, send the original ZIP. It contains no player saves.
+
+If the game asks for Microsoft Edge WebView2, get the Evergreen Runtime from
+https://developer.microsoft.com/microsoft-edge/webview2/
+
+College saves and the startup log live in %LOCALAPPDATA%\Play to Clinch
+High school uses %USERPROFILE%\.tennis-team-manager\jhsaa_lab.db
+
+This is an unsigned test build.

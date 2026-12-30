@@ -5787,7 +5787,7 @@ def create_app(boot_warm: bool = True) -> Flask:
         base = datetime.date(2026, 1, 16)
         for r in rows:
             day = base + datetime.timedelta(weeks=int(r["week"]) - 1)
-            r["date"] = day.strftime("%a, %b %-d")
+            r["date"] = f"{day:%a, %b} {day.day}"
         return render_template("season_schedule.html", active="Season", u=u, uni_label=label,
                                rows=rows, school=school, schools=schools,
                                conferences=conferences, conf=conf, crest=crest,

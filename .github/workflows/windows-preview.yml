@@ -1,0 +1,36 @@
+name: Publish verified Windows preview
+on:
+  push:
+    branches: [desktop-windows]
+    paths: ['.github/workflows/windows-preview.yml']
+permissions: {}
+jobs:
+  release:
+    if: github.event.head_commit.message == 'Publish Play to Clinch for Windows x64 beta 1'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Publish the tested ZIP without repacking it
+        run: |
+          set -euo pipefail
+          gh run download 52671143857 --name Play-to-Clinch-Windows-x64
+          zip=Play-to-Clinch-Windows-x64.zip
+          echo "2fef3973aaa74c5ea1dedeea1664e107df55f816e8a9d3a78ae1a01912c03e3f  $zip" | sha256sum --check
+          cat > notes.md <<'NOTES'
+          Download **Play-to-Clinch-Windows-x64.zip** under Assets for a 64-bit Windows PC.
+
+          1. Right-click the ZIP and choose **Extract All**.
+          2. Open the extracted folder and double-click **Play to Clinch.exe**. Keep the **_internal** folder beside it.
+          3. Choose **College tennis** to coach a team or follow a league. Choose **High school tennis** to simulate seasons in Jefferson.
+
+          Each mode saves separately on your PC. Quit and reopen the game to switch modes. The first week can take several minutes.
+
+          This is an unsigned beta. Windows may show an unknown publisher warning. The game uses [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). No Python installation or game account is required.
+          NOTES
+          gh release create windows-beta-1 "$zip" --prerelease --target 1221f28c5b39839afa8478430ae3f23674b09fba \
+            --title 'Play to Clinch for Windows (64-bit) — Beta 1' --notes-file notes.md

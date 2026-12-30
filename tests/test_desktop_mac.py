@@ -9,7 +9,8 @@ import pytest
 
 @pytest.mark.parametrize("mode", ["college", "lab"])
 def test_desktop_game(tmp_path, mode):
-    env = dict(os.environ, PYTHONPATH=os.pathsep.join(sys.path), HOME=str(tmp_path), TENNIS_DB_PATH="/invalid/ignore.db",
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(sys.path), HOME=str(tmp_path),
+               USERPROFILE=str(tmp_path), LOCALAPPDATA=str(tmp_path / "Local"), TENNIS_DB_PATH="/invalid/ignore.db",
                JHSAA_LAB_MODE="1", JHSAA_LAB_DEV_OVERRIDE="1", PTC_NO_BOOT_WARM="1")
     subprocess.run([sys.executable, "-c", PROBE, mode], env=env, check=True,
                    cwd=Path(__file__).resolve().parents[1], timeout=90)
@@ -18,7 +19,7 @@ def test_desktop_game(tmp_path, mode):
 PROBE = """
 import os, sys
 from pathlib import Path
-from desktop_mac import game_app, support
+from desktop_game import game_app, support
 mode = sys.argv[1]
 app = game_app(mode)
 from app import world, clinch
