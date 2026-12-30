@@ -14,10 +14,14 @@ python -m PyInstaller --noconfirm --clean --windowed --name "Play to Clinch" \
     --hidden-import webview.platforms.cocoa --specpath . --paths analytics --collect-all ptc_analytics \
     --add-data app/web/templates:app/web/templates --add-data app/web/static:app/web/static \
     --add-data generators/data:generators/data --add-data data:data \
-    --add-data docs:docs desktop_mac.py
+    --add-data docs/press/VOICE.md:docs/press --add-data docs/paper/desk:docs/paper/desk \
+    --add-data docs/JHSAA_HIGH_SCHOOL_TENNIS_REPORTING_GUIDE.md:docs \
+    --add-data docs/PREPS-STYLE-GUIDE.md:docs desktop_mac.py
 app='dist/Play to Clinch.app'
 for mode in college lab; do
-    "$app/Contents/MacOS/Play to Clinch" --smoke-test "$mode"
+    echo "Checking $mode in WebKit"
+    python -c 'import subprocess, sys; subprocess.run(sys.argv[1:], check=True, timeout=110)' \
+        "$app/Contents/MacOS/Play to Clinch" --smoke-test "$mode"
 done
 ditto -c -k --sequesterRsrc --keepParent "$app" "dist/Play-to-Clinch-$(uname -m).zip"
 echo "Built $PWD/$app"

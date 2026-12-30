@@ -55,7 +55,18 @@ def game_app(mode):
     clinch.SITE = render.SITE = folder / "site"
     clinch.BUILD_INFO = clinch.SITE / ".build.json"
     app = create_app()
-    app.config["DESKTOP_GAME"] = True
+    app.config["DESKTOP_GAME"] = mode
+    if mode == "lab":
+        # Never let a college reset or weekly advance touch the high school save.
+        from flask import abort, redirect, request
+        @app.before_request
+        def high_school_only():
+            if request.path.startswith(("/jhsaa", "/clinch/", "/research/export",
+                                        "/guide", "/static/", "/api/")):
+                return
+            if request.method == "GET":
+                return redirect("/jhsaa-lab")
+            abort(403)
     return app
 
 
@@ -109,19 +120,36 @@ def play():
 def smoke_test(mode):
     """Exercise a packaged copy in a fresh home. Never open a player's save."""
     import tempfile
-    from urllib.request import urlopen
+    from http.client import HTTPConnection
     with tempfile.TemporaryDirectory() as home:
         os.environ["HOME"] = home
         os.environ["PTC_NO_BOOT_WARM"] = "1"
-        if sys.platform == "darwin":
-            import webview.platforms.cocoa  # noqa: F401
-        with serving(mode, 47851 if mode == "college" else 47852) as url:
-            with urlopen(url, timeout=60) as response:
-                expected = b'Start your league' if mode == 'college' else b'High school tennis'
-                assert expected in response.read()
-            with urlopen(url.split("/jhsaa-lab")[0].rstrip("/") + "/static/assets/logo-mark.svg",
-                         timeout=10) as response:
-                assert b"<svg" in response.read()
+        port = 47851 if mode == "college" else 47852
+        with serving(mode, port) as url:
+            expected = 'Start your league' if mode == 'college' else 'High school tennis'
+            with contextlib.closing(HTTPConnection("127.0.0.1", port, timeout=60)) as conn:
+                for path, match in [("/start" if mode == "college" else "/jhsaa-lab", expected),
+                                    ("/static/assets/logo-mark.svg", "<svg")]:
+                    conn.request("GET", path)
+                    response = conn.getresponse()
+                    assert response.status == 200 and match.encode() in response.read()
+            if sys.platform == "darwin":
+                check_window(url, expected)
+
+
+def check_window(url, expected):
+    """Open the packaged WebKit window and check the actual first screen."""
+    import webview
+    result = []
+    window = webview.create_window(TITLE, url)
+    def verify():
+        try:
+            if window.events.loaded.wait(45):
+                result.append(window.evaluate_js("document.querySelector('h1').innerText"))
+        finally:
+            window.destroy()
+    webview.start(verify)
+    assert result == [expected], result
 
 
 def main():

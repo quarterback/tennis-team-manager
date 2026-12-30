@@ -33,5 +33,12 @@ r = client.get('/jhsaa-lab' if lab else '/', follow_redirects=True)
 assert r.status_code == 200
 assert (b'<h1>High school tennis</h1>' if lab else b'Start your league') in r.data
 assert b'<svg' in client.get('/static/assets/logo-mark.svg').data
+if lab:
+    assert b'/world/advance' not in r.data and b'/world/new' not in r.data
+    assert client.post('/world/new').status_code == 403
+    assert client.post('/world/advance').status_code == 403
+    assert client.get('/start').location == '/jhsaa-lab'
+else:
+    assert b'/world/new' in r.data and b'/world/advance' not in r.data
 assert len(list(Path.home().rglob('*.db'))) == 1
 """

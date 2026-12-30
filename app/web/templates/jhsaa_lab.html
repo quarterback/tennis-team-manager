@@ -26,24 +26,22 @@
 <div class="bl-panel" style="border-color:var(--brand-strong)">
   <div class="bl-panel-body" style="padding:12px">
     <p class="bit"><b>{{ 'Generating a new season' if job_kind == 'generate' else 'Advancing the season' }}…</b>
-      {{ job_elapsed }}s elapsed. A cold run takes roughly 10 minutes per
-      season (about 600 programs, both genders). The main app hides this behind
-      a background cache warm the lab lacks. This page refreshes itself
-      every 5 seconds; no need to resubmit anything.</p>
+      {{ job_elapsed }} seconds elapsed. A season can take several minutes.
+      Keep the game open. This page updates every 5 seconds.</p>
   </div>
 </div>
 {% elif reclass_pending %}
 <div class="bl-panel" style="border-color:var(--brand-strong)">
   <div class="bl-panel-body" style="padding:12px">
-    <p class="bit"><b>Reclassification proposal open.</b> The lab holds here until it is committed or dismissed —
-      <a href="{{ url_for('jhsaa_reclassification') }}">review the proposal</a>.</p>
+    <p class="bit"><b>Reclassification proposal open.</b> Before advancing,
+      <a href="{{ url_for('jhsaa_reclassification') }}">review the proposal</a> and accept or dismiss it.</p>
   </div>
 </div>
 {% elif portal_pending %}
 <div class="bl-panel" style="border-color:var(--brand-strong)">
   <div class="bl-panel-body" style="padding:12px">
-    <p class="bit"><b>Rising-freshman portal open.</b> The lab holds here until it is committed or dismissed —
-      <a href="{{ url_for('jhsaa_portal') }}">review the proposal</a>.</p>
+    <p class="bit"><b>Rising-freshman portal open.</b> Before advancing,
+      <a href="{{ url_for('jhsaa_portal') }}">review the proposal</a> and accept or dismiss it.</p>
   </div>
 </div>
 {% elif job_error %}
@@ -63,7 +61,7 @@
       archived here, latest is {{ season_year|cal }}.
       <a href="{{ url_for('jhsaa_front') }}">View results</a> ·
       <a href="{{ url_for('research_export') }}">Export any of them as CSV/JSON</a>.
-      Program history, honours and records accumulate across every season
+      Program history, honors and records accumulate across every season
       you advance through in one continuous world.</p>
     {% else %}
     <p class="bit">Start your first season below.</p>
@@ -82,14 +80,8 @@
       </button>
     </form>
     <p class="bit" style="margin-top:10px">
-      Plays and archives one more JHSAA season per year, on the SAME lab
-      world: existing cohorts age up and graduate, new freshmen arrive, and
-      program records and honors build up across every year into one history
-      you can analyze. Each year takes
-      roughly 10 minutes cold, so advancing 20 at once will run in the
-      background for a while. This page shows progress and refresh
-      itself until it's done.
-      {% if not exists %}Generate a season first.{% endif %}
+      Each year, seniors graduate and new players join the teams. You can still look up previous seasons.
+      Allow several minutes per year.
     </p>
   </div>
 </div>

@@ -50,15 +50,45 @@
    pass, 2026-12; static/js/game_ui.js). Deferred, and every page works without it. #}
 <script src="{{ url_for('static', filename='js/game_ui.js') }}" defer></script>
 {% block head_extra %}{% endblock %}
+{% if config.DESKTOP_GAME %}
+<script>
+document.addEventListener('keydown', function(e) {
+  if (e.metaKey && !e.shiftKey && (e.key === '[' || e.key === ']')) {
+    e.preventDefault();
+    history.go(e.key === '[' ? -1 : 1);
+  }
+});
+window.addEventListener('pageshow', function(e) {
+  if (e.persisted) document.getElementById('loading-overlay').hidden = true;
+});
+</script>
+{% endif %}
 </head>
 <body>
+  {% set high_school = config.DESKTOP_GAME == 'lab' %}
+  {% if high_school %}
+    {% set nav_groups = [
+      ('High school', [
+        dict(id='jhsaa_lab', label='Seasons', icon='fa-solid fa-calendar', href=url_for('jhsaa_lab')),
+        dict(id='jhsaa', label='Results', icon='fa-solid fa-table', href=url_for('jhsaa_front')),
+        dict(id='schools', label='Schools', icon='fa-solid fa-school', href=url_for('jhsaa_schools')),
+        dict(id='players', label='Players', icon='fa-solid fa-users', href=url_for('jhsaa_players'))]),
+      ('Tools', [
+        dict(id='guide', label='Guide', icon='fa-solid fa-book', href=url_for('guide')),
+        dict(id='clinch', label='Clinch Report', icon='fa-solid fa-newspaper', href=url_for('clinch_home')),
+        dict(id='clinch_manage', label='Rebuild report', icon='fa-solid fa-hammer', href=url_for('clinch_manage')),
+        dict(id='research_export', label='Export results', icon='fa-solid fa-file-arrow-down', href=url_for('research_export'))])
+    ] %}
+  {% elif config.DESKTOP_GAME and not game and request.endpoint == 'onboarding' %}
+    {% set nav_groups = [] %}
+  {% endif %}
   <div class="fm-shell">
     <input type="checkbox" id="fm-navtoggle" class="fm-navtoggle" hidden>
     <label for="fm-navtoggle" class="fm-scrim" aria-hidden="true"></label>
 
     <!-- ============ Left sidebar: grouped navigation ============ -->
     <aside class="fm-sidebar">
-      <a class="fm-brand" href="{{ url_for('world_view', u=u) }}">
+      <a class="fm-brand" href="{{ url_for('jhsaa_lab') if high_school else url_for('world_view', u=u) }}">
         <img src="{{ url_for('static', filename='assets/logo-mark.svg') }}" width="28" height="28" alt="">
         <span class="fm-brand-text">
           <span class="fm-brand-title">Play to Clinch</span>
@@ -92,8 +122,15 @@
       <header class="fm-topbar">
         <div class="fm-bar1">
         <label for="fm-navtoggle" class="fm-hamburger" aria-label="Toggle navigation"><i class="fa-solid fa-bars" aria-hidden="true"></i></label>
-        <a class="fm-topbrand" href="{{ url_for('world_view', u=u) }}">Play to Clinch</a>
+        <a class="fm-topbrand" href="{{ url_for('jhsaa_lab') if high_school else url_for('world_view', u=u) }}">Play to Clinch</a>
 
+        {% if high_school %}
+        <div class="fm-topbar-right">
+          <a class="fm-advance" href="{{ url_for('jhsaa_lab') }}">Manage seasons</a>
+        </div>
+        {% elif config.DESKTOP_GAME and not nav_groups %}
+        <div class="fm-topbar-right"><a href="{{ url_for('guide') }}">Game guide</a></div>
+        {% else %}
         <form method="get" class="fm-uniform">
           {# Carry the current page's filters across a universe switch so the
              active league change doesn't reset what you're looking at (e.g. the
@@ -188,6 +225,7 @@
           </form>
           {% endif %}
         </div>
+        {% endif %}
         </div>
 
         <!-- Primary navigation: grouped dropdown menus, on a row of their own -->
@@ -260,7 +298,8 @@
       if(stages.length>1)setInterval(function(){i=(i+1)%stages.length;stageEl.textContent=stages[i];},2600);
     }
     document.querySelectorAll('form[data-loading]').forEach(function(f){
-      f.addEventListener('submit',function(){
+      f.addEventListener('submit',function(e){
+        if(e.defaultPrevented) return;
         var cfg={}; try{cfg=JSON.parse(f.getAttribute('data-loading'))||{};}catch(e){}
         // Delay so a fast action (most weekly advances) navigates before the
         // overlay ever appears; a slow one (first build/advance) shows it.
