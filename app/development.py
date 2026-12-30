@@ -18,11 +18,13 @@ import hashlib
 import math
 import random
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 from engine import Player, ATTRS
 from app.player_attributes import (
     GRADE_MIN, GRADE_MAX, GRADE_CEIL, RICH_ATTRS, TRAIT_DEFAULTS, PlayerAttributes,
     clamp_grade, normalize_grades, grade_to_unit, OVERALL_WEIGHTS, _WEIGHT_TOTAL,
+    overall_of_grades,
 )
 
 GROWTH_K = 0.12
@@ -570,14 +572,16 @@ class Prospect:
         return int(_clamp(round(self._attrs().grade(attr)), GRADE_MIN, GRADE_CEIL))
 
     def current_overall(self) -> int:
-        return round(self._attrs().overall_grade())
+        fast = overall_of_grades(self.current)
+        return round(fast if fast is not None else self._attrs().overall_grade())
 
     def str_value(self) -> float:
         return overall_to_str(self.current_overall())
 
     # ---- ceiling (hidden / projected) ----
     def ceiling_overall(self) -> int:
-        return round(self._attrs(self.potential).overall_grade())
+        fast = overall_of_grades(self.potential) if self.potential else None
+        return round(fast if fast is not None else self._attrs(self.potential).overall_grade())
 
     # ---- what the engine plays: always current ability ----
     def engine_player(self) -> Player:
@@ -681,9 +685,9 @@ class Prospect:
         recruiting.talent_caliber both call this) — today_grade() blurred by a
         light, per-recruit-fixed offset, deterministic per `source` so it's
         stable across page loads. See docs/DESIGN-recruit-rating-clarity.md."""
-        fog = random.Random(f"{self.consensus_seed}:todayfog").uniform(TODAY_FOG_MIN, TODAY_FOG_MAX)
-        rng = random.Random(f"{self.consensus_seed}:today:{source}")
-        blurred = self.today_grade() + rng.uniform(-fog, fog)
+        fog = _today_fog(f"{self.consensus_seed}:todayfog")
+        # rng.uniform(-fog, fog), spelled out: `a + (b - a) * random()`.
+        blurred = self.today_grade() + (-fog + (fog - -fog) * _first_draw(f"{self.consensus_seed}:today:{source}"))
         return int(_clamp(round(blurred), GRADE_MIN, GRADE_MAX))
 
     # ---- public prospect signal: a star rating off the VISIBLE current level ----
@@ -695,6 +699,21 @@ class Prospect:
         return {"name": self.name, "country": self.country,
                 "str": self.str_value(), "stars": self.star_rating(),
                 "academic": self.academic_rating, "year": self.year}
+
+
+# The board's fog is "deterministic per source so it's stable across page loads"
+# — i.e. these two draws are constants of the seed string. Seeding a Mersenne
+# Twister from a string to read ONE number off it cost two SHA-512 seedings per
+# scouted_read, ~1.2M a week of a four-division world. Keyed on the exact seed
+# string, so nothing about the draw changes.
+@lru_cache(maxsize=131072)
+def _today_fog(seed: str) -> float:
+    return random.Random(seed).uniform(TODAY_FOG_MIN, TODAY_FOG_MAX)
+
+
+@lru_cache(maxsize=131072)
+def _first_draw(seed: str) -> float:
+    return random.Random(seed).random()
 
 
 def generate_prospect(rng: random.Random, name: str, country: str = "",

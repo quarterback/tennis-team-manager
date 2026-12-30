@@ -1090,7 +1090,8 @@ def is_graduate(pid: str, seed: int = DEFAULT_SEED) -> bool:
 # Rosters as-of the current week: year-start rosters + a development replay.
 # ==========================================================================
 _base_cache: dict = {}      # (world_id, year) -> year-start rosters
-_dev_cache: dict = {}       # (world_id, year, week) -> developed rosters
+_dev_cache: dict = {}       # (world_id, year, week) -> developed rosters; ("ledger", id, year) -> stepping state
+_dev_lock = threading.RLock()
 _primed: dict = {}          # seed -> (world_id, year, week, move_version) in ncaa cache
 _prime_lock = threading.Lock()   # serialize the ~170MB cache build across gthreads
 
@@ -1111,28 +1112,75 @@ def developed_rosters(world: dict) -> dict:
     phase-shifted window of the DEV_WEEKS-long season (app.development.stagger_scale),
     so midseason some have already jumped, some are mid-climb, and some haven't moved
     — but by season's end everyone has banked the same year. Replayed week-by-week so
-    any week's snapshot is reproducible."""
+    any week's snapshot is reproducible.
+
+    ‼️ STEPPED, NOT REPLAYED. This used to deep-copy every player in the world and
+    replay weeks 0..N on every advance, so week N cost N weeks of development and a
+    season was quadratic — measured at half of every click of a four-division
+    world by week 6, and rising. `develop()` is pure arithmetic (no rng), so
+    stepping last week's state forward once is the same numbers. The state stepped
+    is a PRIVATE ledger nobody else ever sees (`_dev_twin`); the rosters handed out
+    are still fresh deep copies, exactly as before. The ledger is thrown away and
+    the full replay runs whenever anything the replay read has changed: the base
+    rosters reloaded, a coach's multiplier moved (the replay applies TODAY's coach
+    to the whole season so far — keep that), or an earlier week is asked for. It
+    lives inside `_dev_cache`, so every existing `.clear()` drops it too."""
     key = (world["id"], world["year"], world["week"])
-    if key in _dev_cache:
-        return _dev_cache[key]
-    rosters = {uni: {s: [copy.deepcopy(p) for p in r] for s, r in schools.items()}
-               for uni, schools in _base_rosters(world).items()}
-    # Coach development multiplier: the program's head coach scales every player's
-    # growth (±30% across the 20-80 development_score band — see
-    # coaches.development_multiplier). Same coach source the recruiting sim reads.
-    from app.coaches import development_multiplier
-    dm_of = {school: development_multiplier(school)
-             for schools in rosters.values() for school in schools}
-    for wk in range(world["week"]):
-        for schools in rosters.values():
-            for school, roster in schools.items():
-                dm = dm_of[school]
-                for p in roster:
-                    s = stagger_scale(p.pid, wk, DEV_WEEKS)
-                    if s:
-                        p.develop(s * dm)
-    _dev_cache[key] = rosters
-    return rosters
+    hit = _dev_cache.get(key)
+    if hit is not None:
+        return hit
+    with _dev_lock:                       # the ledger is shared state: one stepper
+        hit = _dev_cache.get(key)
+        if hit is not None:
+            return hit
+        base = _base_rosters(world)
+        week = world["week"]
+        # Coach development multiplier: the program's head coach scales every
+        # player's growth (±30% across the 20-80 development_score band — see
+        # coaches.development_multiplier). Same coach source the recruiting sim reads.
+        from app.coaches import development_multiplier
+        dm_of = {school: development_multiplier(school)
+                 for schools in base.values() for school in schools}
+        lkey = ("ledger", world["id"], world["year"])
+        led = _dev_cache.get(lkey)
+        usable = (led is not None and led["base"] is base
+                  and led["dm"] == dm_of and led["week"] <= week)
+        if usable:
+            start, work = led["week"], led["work"]
+        else:
+            start = 0
+            work = {uni: {s: [_dev_twin(p) for p in r] for s, r in schools.items()}
+                    for uni, schools in base.items()}
+        for wk in range(start, week):
+            for schools in work.values():
+                for school, roster in schools.items():
+                    dm = dm_of[school]
+                    for p in roster:
+                        s = stagger_scale(p.pid, wk, DEV_WEEKS)
+                        if s:
+                            p.develop(s * dm)
+        # An earlier week than the ledger holds is a one-off read: answer it from
+        # the replay above and leave the ledger where the season actually is.
+        if usable or led is None or led["base"] is not base or led["dm"] != dm_of:
+            _dev_cache[lkey] = {"week": week, "work": work, "base": base, "dm": dm_of}
+        rosters = {uni: {s: [copy.deepcopy(p) for p in r] for s, r in schools.items()}
+                   for uni, schools in work.items()}
+        _dev_cache[key] = rosters
+        return rosters
+
+
+def _dev_twin(p):
+    """A private working copy of one base-roster player for `developed_rosters`'
+    ledger: the same object shallowly, with its OWN `current` grades.
+
+    ‼️ Shallow is only safe because `Prospect.develop` writes exactly two things —
+    entries of `self.current` and the `recruit_stars` attribute. If it ever starts
+    mutating another field IN PLACE (appending to a list, say), that write would
+    land on the shared base roster. `tests/test_developed_rosters_stepped.py` pins
+    the stepped result against the full replay and the base against mutation."""
+    twin = copy.copy(p)
+    twin.current = dict(p.current)
+    return twin
 
 
 def scan_rosters(seed: int = DEFAULT_SEED) -> dict:
