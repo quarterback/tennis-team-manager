@@ -270,6 +270,22 @@ siblings "for later"; they caused §2b. `grep -rn "return _.*cache\[" app/`.
    page in that section already does — never reach for the simulator "because it's
    right there and simpler." See `docs/AAR-jhsaa-research-export-resimulation-hang.md`.
 
+7. **‼️ A WEEK ADVANCE MUST NOT RE-DERIVE WHAT IT ALREADY KNOWS (owner report 2026-12:
+   "the lags are oppressive").** A four-division week was ~96% bookkeeping and the first
+   advance 272 s. Three shapes caused it and each is easy to reintroduce:
+   **replaying history** (`developed_rosters` re-ran weeks 0..N every advance — it now STEPS
+   a private ledger; never write "rebuild from the year start" on the advance path),
+   **constructing an object to read one number** (`current_overall` built a `PlayerAttributes`
+   per call — it reads `player_attributes.overall_of_grades`, memoised on the 51 values), and
+   **per-point work that is per-match** (the point engine resolves its player/condition
+   constants once per match: `rally._serve_consts` on `MatchState.memo`, `doubles._const`).
+   A new term in a point goes in those constants unless it reads live state (only clutch
+   does). Never add state to `Prospect` for a cache — `prospect_to_dict` is `asdict()`.
+   ‼️ To prove a speedup changes nothing, digest every table of a save before and after —
+   and pin `PYTHONHASHSEED`, seed the global `random` (the de-commit pass rolls on it) and
+   turn injuries off first, or two UNMODIFIED runs will not match each other.
+   See `docs/AAR-week-advance-performance.md`.
+
 ## ⚠️ ONE WORLD PER SAVE — "seed" means three different things (cost a corrupted save)
 A save has exactly ONE real world (`world.start_new` resets before creating; the
 salt provides freshness, not the seed). "seed" is used for three DIFFERENT things:

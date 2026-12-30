@@ -224,14 +224,26 @@ def _ace_prob(server: Player, returner: Player, first: bool) -> float:
 
 
 def _server_rally_win_prob(server: Player, returner: Player, first: bool,
-                           bonus: float = 0.0, net: float = 0.0) -> float:
+                           bonus: float = 0.0, net: float = 0.0,
+                           consts: tuple | None = None) -> float:
     """Probability the server wins a rally that reached neutral play.
     `bonus` is an additive logit term (clutch/context swing on big points);
     `net` is the signed net-exchange term (`_net_term`) when the rally went
-    to the net, zero for a baseline rally.
+    to the net, zero for a baseline rally. `consts` is `_rally_consts(server,
+    returner)` when the caller already holds it (play_point, per match).
     """
     t = TUNE
     serve_plus = t["serve_plus_first"] if first else t["serve_plus_second"]
+    diff, style, shape, tend = consts if consts is not None else _rally_consts(server, returner)
+    return _logistic(t["rally_slope"] * diff + serve_plus + bonus + style + net + shape + tend)
+
+
+def _rally_consts(server: Player, returner: Player) -> tuple[float, float, float, float]:
+    """The parts of `_server_rally_win_prob` that depend only on WHO is serving
+    to whom — (diff, style, shape, tendency) — and so are the same on every
+    point of a match with this server. Summed by the caller in the original
+    order, so a cached tuple gives the identical float."""
+    t = TUNE
     diff = (server.rally_skill - returner.rally_skill)
     style = _style_edge(server, returner, t["style_k"])
     # serve-vs-return shape on the serve+1 edge (deviations, see TUNE)
@@ -247,8 +259,7 @@ def _server_rally_win_prob(server: Player, returner: Player, first: bool,
     # (`bigserve`, and the serve-and-volleyer's `sv`) and the more the returner
     # is built to take it (`retspec`), the more the server's edge is blunted.
     shape -= t["tend_return_cross"] * retspec * (server.tendency("bigserve") + server.tendency("sv"))
-    return _logistic(t["rally_slope"] * diff + serve_plus + bonus + style + net + shape
-                     + _tendency_terms(server, returner))
+    return diff, style, shape, _tendency_terms(server, returner)
 
 
 def _tendency_terms(a: Player, b: Player) -> float:
@@ -356,6 +367,40 @@ def _clutch(state: MatchState, server: Player, returner: Player) -> float:
     return (pressure ** TUNE["clutch_exp"]) * ((server.mental - returner.mental) + crowd)
 
 
+def _serve_consts(state: MatchState, server: Player, returner: Player) -> dict:
+    """Everything `play_point` reads that is fixed for a whole match with
+    `server` serving: the helpers below are pure functions of the two players
+    and the match conditions, and a point used to call every one of them
+    afresh — re-deriving the same attribute baskets ~67M times across one
+    cross-division slate. Only the clutch term (it reads `state.pressure`)
+    changes point to point, and it stays live in `play_point`.
+
+    Every value is produced by the SAME call the point used to make, and
+    `play_point` combines them in the same order, so the floats — and with
+    them every rng comparison — are unchanged. None of these draws rng."""
+    t = TUNE
+    sv = t["sv_base"] + server.tendency("sv")
+    p_r = _approach_prob(returner, t["approach_base"] + returner.tendency("approach")
+                         + returner.tendency("chip") - server.tendency("topspin") * 0.05)
+    return {
+        "first_in": _first_serve_in_prob(state, server),
+        "second_in": _second_serve_in_prob(state, server),
+        "ace": {True: _ace_prob(server, returner, True),
+                False: _ace_prob(server, returner, False)},
+        "ctx_bonus": _rally_condition_bonus(state, server, returner),
+        "p_s": {True: _approach_prob(server, t["approach_base"] + sv + server.tendency("approach")
+                                     - returner.tendency("topspin") * 0.05),
+                False: _approach_prob(server, t["approach_base"] + 0.0 + server.tendency("approach")
+                                      - returner.tendency("topspin") * 0.05)},
+        "p_r": p_r,
+        "net_s": _net_term(server, returner),
+        "net_r": _net_term(returner, server),
+        "rally": _rally_consts(server, returner),
+        "end_s": _end_shares(state, server, returner),
+        "end_r": _end_shares(state, returner, server),
+    }
+
+
 def play_point(state: MatchState) -> tuple[int, str]:
     s_idx = state.server
     r_idx = state.returner
@@ -377,47 +422,46 @@ def play_point(state: MatchState) -> tuple[int, str]:
 
     rng = state.rng
     clutch = _clutch(state, server, returner)
+    c = state.memo.get(s_idx)
+    if c is None:
+        c = state.memo[s_idx] = _serve_consts(state, server, returner)
 
     # --- First serve ---
     s_stat.first_serve_points += 1
-    if rng.random() < _first_serve_in_prob(state, server):
+    if rng.random() < c["first_in"]:
         s_stat.first_serves_in += 1
         first = True
     else:
         # Fault - go to second serve. Under pressure the less-clutch server
         # double-faults more (clutch term lowers the second-serve-in rate).
         s_stat.second_serve_points += 1
-        second_in = _clamp01(_second_serve_in_prob(state, server) + TUNE["clutch_serve"] * clutch)
+        second_in = _clamp01(c["second_in"] + TUNE["clutch_serve"] * clutch)
         if rng.random() >= second_in:
             s_stat.double_faults += 1
             return award(r_idx, "double_fault")
         first = False
 
     # --- Ace check ---
-    if rng.random() < _ace_prob(server, returner, first):
+    if rng.random() < c["ace"][first]:
         s_stat.aces += 1
         s_stat.winners += 1
         return award(s_idx, "ace")
 
     # --- Rally (clutch + hardcourt context swing the big points) ---
-    ctx_bonus = _rally_condition_bonus(state, server, returner)
+    ctx_bonus = c["ctx_bonus"]
     # --- Who comes to the net, if anyone (owner rule 2026-09) ---
     # One draw: the server's approach band first (serve-and-volley behind a
     # first serve, an approach off the ground otherwise), then the returner's.
-    t = TUNE
-    sv = (t["sv_base"] + server.tendency("sv")) if first else 0.0
-    p_s = _approach_prob(server, t["approach_base"] + sv + server.tendency("approach")
-                         - returner.tendency("topspin") * 0.05)
-    p_r = _approach_prob(returner, t["approach_base"] + returner.tendency("approach")
-                         + returner.tendency("chip") - server.tendency("topspin") * 0.05)
+    p_s = c["p_s"][first]
+    p_r = c["p_r"]
     roll = rng.random()
     net = 0.0
     if roll < p_s:
-        net = _net_term(server, returner)
+        net = c["net_s"]
         s_stat.net_points += 1
         netter = s_idx
     elif roll < p_s + p_r:
-        net = -_net_term(returner, server)
+        net = -c["net_r"]
         r_stat.net_points += 1
         netter = r_idx
     else:
@@ -425,10 +469,10 @@ def play_point(state: MatchState) -> tuple[int, str]:
     # One draw labels the end (winner / forced / unforced) whichever side won.
     if rng.random() < _server_rally_win_prob(server, returner, first,
                                              bonus=TUNE["clutch_logit"] * clutch + ctx_bonus,
-                                             net=net):
+                                             net=net, consts=c["rally"]):
         if netter == s_idx:
             s_stat.net_points_won += 1
-        w_frac, f_frac = _end_shares(state, server, returner)
+        w_frac, f_frac = c["end_s"]
         roll = rng.random()
         if roll < w_frac:
             s_stat.winners += 1
@@ -441,7 +485,7 @@ def play_point(state: MatchState) -> tuple[int, str]:
     else:
         if netter == r_idx:
             r_stat.net_points_won += 1
-        w_frac, f_frac = _end_shares(state, returner, server)
+        w_frac, f_frac = c["end_r"]
         roll = rng.random()
         if roll < w_frac:
             r_stat.winners += 1
