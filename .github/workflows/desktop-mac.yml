@@ -29,11 +29,15 @@ jobs:
           path: dist/Play-to-Clinch-*.zip
           if-no-files-found: error
 
-  # Every green build replaces the public Mac downloads. The build job above
-  # starts the packaged game in both modes before it zips.
+  # Both builds must pass. Serialize only writes to the shared release.
+  # A slow, stale build must not evict a newer publisher waiting its turn.
   publish:
     needs: build
     runs-on: ubuntu-latest
+    concurrency:
+      group: mac-beta-1
+      cancel-in-progress: false
+      queue: max
     permissions:
       contents: write
     env:
@@ -64,6 +68,12 @@ jobs:
           NOTES
           echo "" >> notes.md
           echo "Updated $(date -u +'%Y-%m-%d %H:%M UTC') from build ${GITHUB_SHA:0:7}." >> notes.md
+          # Jobs enter this queue in build completion order, not push order.
+          head_sha=$(gh api "repos/$GH_REPO/git/ref/heads/desktop-mac" --jq '.object.sha')
+          if [[ "$GITHUB_SHA" != "$head_sha" ]]; then
+            echo "Skipping publication of $GITHUB_SHA. The desktop-mac branch is at $head_sha."
+            exit 0
+          fi
           if ! gh release view mac-beta-1 > /dev/null 2>&1; then
             gh release create mac-beta-1 --prerelease --notes-file notes.md \
               --title 'Play to Clinch for Mac — Beta'

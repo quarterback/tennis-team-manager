@@ -36,3 +36,18 @@ Run `python3 -m pytest tests/test_desktop_mac.py` to check both first-run
 screens and save selection in temporary homes. Each Mac build also starts
 the packaged app against temporary saves, requests its bundled logo and
 checks the first heading in a real WebKit window for each mode.
+
+## Publishing overlapping builds
+
+An older build could finish last and replace both public ZIPs and the release
+notes. The publish job now queues writers to `mac-beta-1` while both Mac builds
+can still run in parallel. Keep the queue shared across runs. Replacing a
+pending job could discard the newest build if a slower one finishes later.
+
+Once a publisher has its turn, it checks the current `desktop-mac` commit
+before making release changes. A stale build keeps its workflow artifacts
+and skips publication. A failed lookup stops the job. This also applies to
+manual runs. If the newest build fails, the previous downloads stay available.
+
+Run `python3 -m pytest tests/test_mac_publish.py` to exercise the release
+commands with a simulated GitHub CLI and no network access.
