@@ -317,6 +317,10 @@ class MatchState:
         default_factory=lambda: (PlayerStats(), PlayerStats())
     )
     pbp: list[str] = field(default_factory=list)
+    # engine.rally's per-match constants, keyed by serving side (see
+    # rally._serve_consts): everything a point reads off the two players and
+    # the match conditions, resolved once instead of on every point.
+    memo: dict = field(default_factory=dict, repr=False, compare=False)
 
     @property
     def returner(self) -> int:

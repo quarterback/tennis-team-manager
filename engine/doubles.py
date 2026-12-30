@@ -301,6 +301,11 @@ class _DState:
     # Each side's point on the style plane (engine.fast.style_vector, averaged
     # over the pair) — resolved once per match by `_fast_style`, read per game.
     style: tuple | None = None
+    # Each side's `DoublesTeam.rating`, resolved once per match by
+    # `_style_point_edge` for the same reason.
+    ratings: tuple | None = None
+    # `_play_point`'s per-match constants (see `_const`).
+    memo: dict = field(default_factory=dict, repr=False, compare=False)
     # serve_order[side] = [p, q]: that side's two partners serve in this order.
     serve_order: list[list[int]] = field(default_factory=lambda: [[0, 1], [0, 1]])
     # recv_order[side] = [deuce_player, ad_player]: who returns each court.
@@ -343,6 +348,22 @@ def _clutch(state: _DState) -> float:
     s, r = state.server, state.returner
     crowd = state.context.crowd * 0.10 * (_team_mental(state, s) - _team_mental(state, r))
     return (pressure ** TUNE["clutch_exp"]) * ((_team_mental(state, s) - _team_mental(state, r)) + crowd)
+
+
+def _const(state: _DState, key: tuple, fn, *args) -> float:
+    """`fn(*args)`, computed once per match under `key`.
+
+    A doubles point reads a dozen helpers that are pure functions of which of
+    the four players stand where (serve / return / net / poach ratings, serve-in
+    and ace odds, net presence, the conditions bonus) and re-derived every one
+    of them on every point. Keyed by the (side, slot) seats involved, the same
+    call is made once and the same float reused, so nothing a point computes or
+    compares against rng changes. Only the clutch term reads live state."""
+    m = state.memo
+    v = m.get(key)
+    if v is None:
+        v = m[key] = fn(*args)
+    return v
 
 
 def _play_point(state: _DState) -> tuple[int, str]:
@@ -392,12 +413,13 @@ def _play_point(state: _DState) -> tuple[int, str]:
 
     # --- Serve: first, then second, then double fault ---
     s_stat.first_serve_points += 1
-    if rng.random() < _first_serve_in_prob(state, server):
+    sk = (s_side, srv_slot)
+    if rng.random() < _const(state, ("f1", sk), _first_serve_in_prob, state, server):
         s_stat.first_serves_in += 1
         first = True
     else:
         s_stat.second_serve_points += 1
-        second_in = _clamp01(_second_serve_in_prob(state, server) + 0.07 * clutch)
+        second_in = _clamp01(_const(state, ("f2", sk), _second_serve_in_prob, state, server) + 0.07 * clutch)
         if rng.random() >= second_in:
             s_stat.double_faults += 1
             return award(r_side, None, "double_fault")
@@ -406,15 +428,17 @@ def _play_point(state: _DState) -> tuple[int, str]:
     # --- Ace / unreturnable serve (rarer in doubles) ---
     # Route through the shared singles ace model (reads rich serve/return
     # attributes), damped for the crowded doubles net.
-    ace_p = _clamp01(t["ace_scale"] * _ace_prob(server, returner, first))
+    ace_p = _clamp01(t["ace_scale"] * _const(state, ("ace", sk, ret_slot, first),
+                                             _ace_prob, server, returner, first))
     if rng.random() < ace_p:
         s_stat.aces += 1
         return award(s_side, s_stat, "ace")
 
     # --- Return under poach pressure ---
     return_logit = (t["return_base"]
-                    + t["return_slope"] * (return_rating(returner) - serve_rating(server))
-                    - t["poach_pressure"] * (poach_rating(snet) - 0.5) * 2.0)
+                    + t["return_slope"] * (_const(state, ("rr", r_side, ret_slot), return_rating, returner)
+                                           - _const(state, ("sr", sk), serve_rating, server))
+                    - t["poach_pressure"] * (_const(state, ("pr", s_side, snet_slot), poach_rating, snet) - 0.5) * 2.0)
     if not first:
         return_logit += t["second_serve_return"]
     if rng.random() >= _logistic(return_logit):
@@ -425,16 +449,20 @@ def _play_point(state: _DState) -> tuple[int, str]:
         return award(s_side, None, "winner", error_stat=r_stat, forced=True)
 
     # --- Return in play: a chance it's an outright pass / lob winner ---
-    ret_win_logit = t["ret_winner_base"] + t["ret_winner_slope"] * (return_rating(returner) - net_rating(snet))
+    ret_win_logit = t["ret_winner_base"] + t["ret_winner_slope"] * (
+        _const(state, ("rr", r_side, ret_slot), return_rating, returner)
+        - _const(state, ("nr", s_side, snet_slot), net_rating, snet))
     if rng.random() < _logistic(ret_win_logit):
         return award(r_side, r_stat, "winner")
 
     # --- Net exchange: both teams' net presence + serving team's serve+1 edge ---
-    edge = (t["net_slope"] * (_net_presence(state, s_side, snet_slot, srv_slot)
-                              - _net_presence(state, r_side, rnet_slot, ret_slot))
+    edge = (t["net_slope"] * (_const(state, ("np", s_side, snet_slot, srv_slot),
+                                     _net_presence, state, s_side, snet_slot, srv_slot)
+                              - _const(state, ("np", r_side, rnet_slot, ret_slot),
+                                       _net_presence, state, r_side, rnet_slot, ret_slot))
             + t["serve_plus"]
             + t["clutch_logit"] * clutch
-            + _rally_condition_bonus(state, server, returner)
+            + _const(state, ("rcb", sk, ret_slot), _rally_condition_bonus, state, server, returner)
             + _style_point_edge(state, s_side, r_side))
     if rng.random() < _logistic(edge):
         win_side, win_slot = s_side, (snet_slot if rng.random() < t["poach_share"] else srv_slot)
@@ -444,7 +472,8 @@ def _play_point(state: _DState) -> tuple[int, str]:
         loser = s_side
     win_stat = state.stats[(win_side, win_slot)]
     la, lb = state.teams[loser].players
-    if rng.random() < _net_winner_share(state.teams[win_side].players[win_slot], la, lb):
+    if rng.random() < _const(state, ("nws", win_side, win_slot), _net_winner_share,
+                             state.teams[win_side].players[win_slot], la, lb):
         return award(win_side, win_stat, "winner")
     # error by the losing side — the less-steady partner is likelier to have missed
     p_first = _clamp01(0.5 + 0.5 * (lb.steadiness - la.steadiness))
@@ -655,7 +684,13 @@ def _style_point_edge(state: _DState, s: int, r: int) -> float:
         return 0.0
     xs, ys = _fast_style(state)[s]
     xr, yr = _fast_style(state)[r]
-    return style_edge(xs, ys, xr, yr, state.teams[s].rating - state.teams[r].rating,
+    rt = state.ratings
+    if rt is None:
+        # `DoublesTeam.rating` re-derives the pair's whole doubles rating on
+        # every read, and this runs once a point: 1.2M ratings across one
+        # cross-division slate, for two numbers that never change in a match.
+        rt = state.ratings = (state.teams[0].rating, state.teams[1].rating)
+    return style_edge(xs, ys, xr, yr, rt[s] - rt[r],
                       {"style_k": k, "style_fade": FAST_TUNE["style_fade"]})
 
 
