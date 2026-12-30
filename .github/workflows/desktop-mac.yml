@@ -1,0 +1,30 @@
+name: Build Play to Clinch for Mac
+on:
+  push:
+    branches: [desktop-mac]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            chip: Apple-Silicon
+          - runner: macos-15-intel
+            chip: Intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash desktop/build-mac.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Play-to-Clinch-${{ matrix.chip }}
+          path: dist/Play-to-Clinch-*.zip
+          if-no-files-found: error
