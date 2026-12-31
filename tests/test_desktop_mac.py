@@ -87,3 +87,27 @@ def test_the_first_screen_serves_files_through_a_symlinked_bundle(tmp_path, monk
             conn.request("GET", "/static/css/tokens/fonts.css")
             r = conn.getresponse()
             assert r.status == 200 and b"font-face" in r.read()
+
+
+def test_about_details_come_from_one_file(tmp_path, monkeypatch):
+    """about.json feeds the credits page, the Mac About panel and the Windows
+    file details. A Mac app with no version set shows 0.0.0, which it did."""
+    import importlib.util
+    import json
+    import plistlib
+    spec = importlib.util.spec_from_file_location(
+        "about_tool", Path(__file__).resolve().parents[1] / "desktop" / "about.py")
+    about = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(about)
+    monkeypatch.setenv("GITHUB_RUN_NUMBER", "41")
+    made = about.write(str(tmp_path))
+    info = made["info"]
+    assert info["build"] == 41 and info["version"].count(".") == 2 and info["version"] != "0.0.0"
+    assert json.loads(Path(made["paths"]["info"]).read_text())["version"] == info["version"]
+    for block in made["about"]["credits"]:
+        assert block["title"] in Path(made["paths"]["credits"]).read_text()
+    assert info["version"] in Path(made["paths"]["winver"]).read_text(encoding="utf-8")
+    plist = tmp_path / "Info.plist"
+    plist.write_bytes(plistlib.dumps({"CFBundleShortVersionString": "0.0.0"}))
+    about.stamp_plist(str(plist), made["about"], info)
+    assert plistlib.loads(plist.read_bytes())["CFBundleShortVersionString"] == info["version"]

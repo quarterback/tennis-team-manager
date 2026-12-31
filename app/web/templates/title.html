@@ -52,8 +52,14 @@ body{background:#0e1512 center/cover no-repeat fixed;color:#fff;font-family:var(
   {% if view == 'credits' %}
   <section class="menu" aria-labelledby="cr-h">
     <h1 class="cr-h" id="cr-h">Credits</h1>
+    {# The credits live in about.json at the repo root; the desktop About
+       panel is built from the same file. #}
     <ul class="cr">
-      <li><b>Logo</b>The court is “Tennis” by Asiah, from Noun Project.</li>
+      {% for block in about.credits %}
+      <li><b>{{ block.title }}</b>{% for line in block.lines %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</li>
+      {% endfor %}
+      {% if about.copyright %}<li>{{ about.copyright }}</li>{% endif %}
+      {% if about.build_info %}<li><b>Version</b>{{ about.build_info.version }}{% if about.build_info.build %} (build {{ about.build_info.build }}){% endif %}</li>{% endif %}
     </ul>
     <a class="item" href="{{ url_for('title') }}"><b>Back</b><span>To the title screen</span></a>
   </section>

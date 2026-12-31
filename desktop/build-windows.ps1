@@ -11,8 +11,11 @@ $python = ".\.venv-windows\Scripts\python.exe"
 Invoke-GamePython -m pip install -r desktop/requirements.txt
 New-Item -ItemType Directory -Force build | Out-Null
 Invoke-GamePython -c "from resvg_py import svg_to_bytes; from pathlib import Path; [Path(file).write_bytes(svg_to_bytes(svg_path='app/web/static/assets/logo-mark.svg',width=size,height=size)) for file,size in [('build/logo.png',1024),('build/mark.png',48)]]"
+# Version, credits and copyright (Properties, Details) come from about.json.
+Invoke-GamePython desktop/about.py
 Invoke-GamePython -m PyInstaller --clean --noconfirm --windowed --name "Play to Clinch" `
     --icon build/logo.png --python-option "X utf8" --paths analytics --collect-all ptc_analytics `
+    --version-file build/version-info.txt --add-data about.json:. --add-data build/build-info.json:. `
     --hidden-import webview.platforms.winforms --hidden-import webview.platforms.edgechromium `
     --collect-all pythonnet --collect-all clr_loader --add-data build/mark.png:desktop `
     --add-data app/web/templates:app/web/templates --add-data app/web/static:app/web/static `

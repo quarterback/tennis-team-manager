@@ -107,6 +107,26 @@ def _photo_names() -> list[str]:
     return names
 
 
+def _about() -> dict:
+    """Credits and version. `about.json` at the repo root is the one place the
+    credits live (the desktop build reads the same file for the Mac About panel
+    and the Windows file details). A built copy also carries build-info.json;
+    a copy run from source has no version to show."""
+    import json
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    try:
+        with open(os.path.join(root, "about.json"), encoding="utf-8") as fp:
+            out = json.load(fp)
+    except (OSError, ValueError):
+        out = {"name": "Play to Clinch", "credits": []}
+    try:
+        with open(os.path.join(root, "build-info.json"), encoding="utf-8") as fp:
+            out["build_info"] = json.load(fp)
+    except (OSError, ValueError):
+        out["build_info"] = None
+    return out
+
+
 def _loading_html() -> str:
     """The cold-start loader with the picture list filled in."""
     import json
@@ -954,7 +974,7 @@ def create_app(boot_warm: bool = True) -> Flask:
             cont = {"year": wd.display_base_year() + w["year"], "week": w["week"],
                     "team": prog["school"] if prog else None}
         html = app.jinja_env.get_template("title.html").render(
-            cont=cont, photos=_photo_names(), view=view,
+            cont=cont, photos=_photo_names(), view=view, about=_about(),
             pick=request.args.get("art") if request.args.get("art") in _photo_names() else None)
         return Response(html, mimetype="text/html")
 
