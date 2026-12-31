@@ -9,15 +9,16 @@
 {# The title screen. Stands outside the app shell (no base.html) so it can
    answer before the league is warm; server.title renders it without the
    context processor. The picture is one of static/photos, a new one each
-   visit. Menu on the left over a dark shade, the picture everywhere else. #}
+   visit. The menu is a dark glass column on the left; the picture is clear everywhere else. #}
 <style>
 :root{--wm:var(--font-wordmark,'Arial Narrow',sans-serif)}
 html,body{height:100%;margin:0}
 body{background:#0e1512 center/cover no-repeat fixed;color:#fff;font-family:var(--font-text,'Helvetica Neue',Arial,sans-serif)}
-.shade{position:fixed;inset:0;pointer-events:none;
-  background:linear-gradient(90deg,rgba(9,14,12,.90) 0,rgba(9,14,12,.72) 26%,rgba(9,14,12,.20) 56%,rgba(9,14,12,.04) 100%),
-             linear-gradient(0deg,rgba(9,14,12,.5),rgba(9,14,12,0) 34%)}
-.wrap{position:relative;display:flex;flex-direction:column;box-sizing:border-box;min-height:100vh;width:min(560px,100%);padding:48px 40px 40px 56px}
+/* The menu sits on a dark glass column so white type reads over ANY picture,
+   a bright painted sky included; the rest of the picture is left clear. */
+.wrap{position:relative;display:flex;flex-direction:column;box-sizing:border-box;min-height:100vh;width:min(600px,100%);
+  padding:48px 44px 36px 56px;background:rgba(9,14,12,.80);-webkit-backdrop-filter:blur(16px) saturate(1.1);
+  backdrop-filter:blur(16px) saturate(1.1);border-right:1px solid rgba(255,255,255,.14)}
 .brand{display:flex;align-items:center;gap:18px}
 .brand img{width:84px;height:84px;display:block;flex:none}
 .wm{font:800 88px/.9 var(--wm);letter-spacing:.01em;white-space:nowrap;text-shadow:0 2px 18px rgba(0,0,0,.45)}
@@ -31,13 +32,15 @@ body{background:#0e1512 center/cover no-repeat fixed;color:#fff;font-family:var(
 .item:focus-visible{box-shadow:0 0 0 2px #fff inset}
 .item.first{border-left-color:#f28a2e}
 .item.first b{font-size:58px;line-height:58px}
-.foot{font-size:13px;line-height:18px;color:rgba(255,255,255,.72);margin:0}
+.cr-h{font:800 58px/58px var(--wm);letter-spacing:.01em;margin:0 0 14px 18px}
+.cr{list-style:none;margin:0 0 18px;padding:0 18px;font-size:17px;line-height:25px;color:rgba(255,255,255,.9)}
+.cr li{margin:0 0 12px}
+.cr b{display:block;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.7);font-weight:600}
 @media (max-width:700px){.wrap{padding:28px 18px}.wm{font-size:58px}.brand img{width:56px;height:56px}
   .item b{font-size:32px;line-height:34px}.item.first b{font-size:42px;line-height:44px}}
 </style>
 </head>
 <body{% if photos %} style="background-image:url('{{ url_for('static', filename='photos/' ~ (pick or (photos|random))) }}')"{% endif %}>
-<div class="shade"></div>
 <main class="wrap">
   <div class="brand">
     <img src="{{ url_for('static', filename='assets/logo-mark-white.svg') }}" alt="">
@@ -46,6 +49,15 @@ body{background:#0e1512 center/cover no-repeat fixed;color:#fff;font-family:var(
       <div class="tag">Tennis Manager</div>
     </div>
   </div>
+  {% if view == 'credits' %}
+  <section class="menu" aria-labelledby="cr-h">
+    <h1 class="cr-h" id="cr-h">Credits</h1>
+    <ul class="cr">
+      <li><b>Logo</b>The court is “Tennis” by Asiah, from Noun Project.</li>
+    </ul>
+    <a class="item" href="{{ url_for('title') }}"><b>Back</b><span>To the title screen</span></a>
+  </section>
+  {% else %}
   <nav class="menu" aria-label="Start">
     {% if cont %}
     <a class="item first" href="{{ url_for('dashboard') }}">
@@ -67,8 +79,11 @@ body{background:#0e1512 center/cover no-repeat fixed;color:#fff;font-family:var(
       <b>Guide</b>
       <span>How the game works</span>
     </a>
+    <a class="item" href="{{ url_for('credits') }}">
+      <b>Credits</b>
+    </a>
   </nav>
-  <p class="foot">Credits: the court in the logo is Tennis by Asiah, from Noun Project.</p>
+  {% endif %}
 </main>
 </body>
 </html>

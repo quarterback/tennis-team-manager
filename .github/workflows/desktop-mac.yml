@@ -1,7 +1,9 @@
 name: Build Play to Clinch for Mac
 on:
   push:
-    branches: [desktop-mac]
+    # main too: every update to the game rebuilds and replaces the public
+    # downloads, so they cannot fall behind the game.
+    branches: [desktop-mac, main]
   workflow_dispatch:
 permissions:
   contents: read
