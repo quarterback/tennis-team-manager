@@ -5033,6 +5033,21 @@ was a school marker, shipped "Baptist HS High School".
   word carrying no identity (Harrow Works beside Harrow). Re-run after any batch.
 - `flavor._HS_SUFFIX` (the no-list fallback) says "Day", never "Day School".
 
+## ⚠️ The title screen and the waiting pictures (`/title`, `static/photos/`)
+The desktop game opens on `/title` (picture, name, Continue / New game / Save a
+copy). The cold-start loader and base.html's loading overlay show the owner's
+pictures from `app/web/static/photos/` — every file in the folder is used, so a new
+picture needs no code. `--font-wordmark` (PP Pangram Compressed, owner's pick) is
+the game's name face. See `docs/AAR-title-screen-and-waiting-pictures.md`.
+- **A page that must answer while the league is cold cannot use `render_template`**:
+  the context processor builds the shell and reads the world. `/title` renders via
+  `app.jinja_env.get_template(...).render(...)`.
+- `title` and `export_db` pass through `_prime_world`'s cold branch, BELOW the
+  JHSAA-only check (same ORDER rule as the `/jhsaa` bypass). Opening the title
+  screen starts the background warm.
+- The pictures, the court mark and the face are the owner's choices. Do not swap
+  them or add a tagline.
+
 ## Other notes
 - **‼️ STYLE MATCHUPS ARE A CROSS TERM ON A SEMANTIC STYLE PLANE, IN BOTH FIDELITIES
   (owner rule 2026-09, `engine.fast.style_vector` / `style_edge`,

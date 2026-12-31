@@ -84,7 +84,7 @@
      `--font-display` and `--font-text` are the two this app already reads
      everywhere; the rest are the Apex vocabulary, here so the editorial
      components can be ported without a second font pass. */
-  --font-wordmark:  'Author', Georgia, serif;
+  --font-wordmark:  'PP Pangram Compressed', 'Arial Narrow', sans-serif;
   --font-stencil:   'PP Valve Stencil', 'PP Valve', 'Arial Black', sans-serif;
   --font-display:   'Author', Georgia, 'Times New Roman', serif;
   --font-text:      'Hanken Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif;

@@ -85,7 +85,9 @@ def serving(mode, port):
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     try:
-        yield origin + ("/jhsaa-lab" if mode == "lab" else "/")
+        # College opens on the title screen (Continue / New game); the first
+        # page a player sees should be the game, not a table.
+        yield origin + ("/jhsaa-lab" if mode == "lab" else "/title")
     finally:
         server.task_dispatcher.shutdown(cancel_pending=False, timeout=120)
         # Close the sockets on the thread polling them. Closing them from the
@@ -133,6 +135,7 @@ def smoke_test(mode):
             expected = 'Start your league' if mode == 'college' else 'High school tennis'
             with contextlib.closing(HTTPConnection("127.0.0.1", port, timeout=60)) as conn:
                 for path, match in [("/start" if mode == "college" else "/jhsaa-lab", expected),
+                                    *([("/title", "New game")] if mode == "college" else []),
                                     ("/static/assets/logo-mark.svg", "<svg")]:
                     conn.request("GET", path)
                     response = conn.getresponse()
@@ -140,7 +143,10 @@ def smoke_test(mode):
             if sys.platform in ("darwin", "win32"):
                 if sys.platform == "darwin" and mode == "college":
                     choose_mode(check=True)
-                check_window(url, expected)
+                # The window check reads the New game page's heading and posts
+                # from it, so point it there; the game itself opens on /title,
+                # which the request loop above fetched.
+                check_window(url if mode == "lab" else f"http://127.0.0.1:{port}/start", expected)
 
 
 def check_window(url, expected):
