@@ -71,9 +71,12 @@ jobs:
           echo "" >> notes.md
           echo "Updated $(date -u +'%Y-%m-%d %H:%M UTC') from build ${GITHUB_SHA:0:7}." >> notes.md
           # Jobs enter this queue in build completion order, not push order.
-          head_sha=$(gh api "repos/$GH_REPO/git/ref/heads/desktop-mac" --jq '.object.sha')
+          # Compare with the branch that started this run. It used to name
+          # desktop-mac outright; that branch was merged away, so the lookup
+          # 404'd and no Mac build could be published.
+          head_sha=$(gh api "repos/$GH_REPO/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')
           if [[ "$GITHUB_SHA" != "$head_sha" ]]; then
-            echo "Skipping publication of $GITHUB_SHA. The desktop-mac branch is at $head_sha."
+            echo "Skipping publication of $GITHUB_SHA. The $GITHUB_REF_NAME branch is at $head_sha."
             exit 0
           fi
           if ! gh release view mac-beta-1 > /dev/null 2>&1; then
