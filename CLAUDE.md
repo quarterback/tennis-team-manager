@@ -5052,7 +5052,14 @@ the game's name face. See `docs/AAR-title-screen-and-waiting-pictures.md`.
   loader and overlay message boxes). A gradient shade read fine on dark pictures
   and failed on bright ones; do not go back to one.
 - Both desktop workflows build on every push to main and replace the public
-  downloads (`windows-beta-1`, `mac-beta-1`).
+  downloads (`windows-beta-1`, `mac-beta-1`). The website is offline (owner,
+  2026-12): `deploy.yml` runs by hand only.
+- **The desktop game's first screen is `desktop_game.picker`, in the game window —
+  never a native dialog.** College or High School must be chosen before any game
+  module is imported (mode and save are process-wide), so the chooser is a tiny
+  stdlib server over the bundled static files; `play()` then starts the chosen
+  game and points the same window at it. It was an osascript/tkinter prompt in
+  front of the window, and the owner got a system box where a title screen belonged.
 
 ## Other notes
 - **‼️ STYLE MATCHUPS ARE A CROSS TERM ON A SEMANTIC STYLE PLANE, IN BOTH FIDELITIES

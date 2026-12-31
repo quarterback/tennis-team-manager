@@ -43,3 +43,28 @@ else:
     assert b'/world/new' in r.data and b'/world/advance' not in r.data
 assert len(list(Path.home().rglob('*.db'))) == 1
 """
+
+
+def test_the_first_screen_is_the_game_not_a_system_prompt():
+    """The desktop game opens on its own first screen (picture, name, the two
+    games) in the game window. It used to be a native dialog box in front of
+    the window. The chooser reads only static files, so it needs no save."""
+    from http.client import HTTPConnection
+    import contextlib
+    import desktop_game
+    assert not hasattr(desktop_game, "choose_mode")
+    with desktop_game.picker(port=47859) as (url, pick):
+        with contextlib.closing(HTTPConnection("127.0.0.1", 47859, timeout=20)) as conn:
+            def get(path, **headers):
+                conn.request("GET", path, headers=headers)
+                r = conn.getresponse()
+                return r.status, r.read().decode("utf-8", "replace")
+            status, body = get("/")
+            assert status == 200 and "College tennis" in body and "High school tennis" in body
+            assert get("/static/assets/logo-mark-white.svg")[0] == 200
+            assert get("/static/css/tokens/fonts.css")[0] == 200
+            assert get("/static/../../desktop_game.py")[0] == 404       # stays inside static
+            assert get("/", Host="example.com")[0] == 403               # local game only
+            assert pick.mode is None and not pick.chosen.is_set()
+            assert get("/pick/lab")[0] == 200
+            assert pick.mode == "lab" and pick.chosen.is_set()

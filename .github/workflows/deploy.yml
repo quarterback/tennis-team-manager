@@ -1,11 +1,9 @@
 name: Deploy to Fly.io
 
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
+  # The website was taken offline (owner, 2026-12), so this no longer runs on
+  # every update: each run failed against a host that is gone. It can still
+  # be started by hand if the site comes back.
   workflow_dispatch:   # manual trigger from the GitHub Actions UI (web button)
 
 jobs:
