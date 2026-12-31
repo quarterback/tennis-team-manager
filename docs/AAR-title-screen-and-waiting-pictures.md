@@ -108,3 +108,11 @@ standard pywebview 6 API, but nobody has seen this launch on real hardware.
 Also: `deploy.yml` no longer runs on every update. The owner took the website
 offline, so each run failed against a host that is gone.
 
+**The Mac build failed its smoke test on the first try, and that was the test
+working.** The chooser compared each file's RESOLVED path with an UNRESOLVED
+static folder. In a Mac `.app` the bundled data is a symlink (Frameworks →
+Resources), so every static file answered 404; Windows has no such link and
+passed. The folder is resolved now, and a test builds a symlinked folder to
+pin it. Nothing broken was published: the publish job only runs after both
+builds pass.
+

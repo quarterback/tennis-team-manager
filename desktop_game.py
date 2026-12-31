@@ -114,7 +114,10 @@ def picker(port=PICKER_PORT):
     import mimetypes
     import random
     import types
-    static = Path(__file__).resolve().parent / "app" / "web" / "static"
+    # Resolve the folder itself: in a Mac .app the bundled data is a symlink
+    # (Frameworks → Resources), and a file's resolved path is only "inside"
+    # a resolved folder. Unresolved, every static file answered 404 on Mac.
+    static = (Path(__file__).resolve().parent / "app" / "web" / "static").resolve()
     photos = sorted(p.name for p in (static / "photos").glob("*")
                     if p.suffix.lower() in (".webp", ".jpg", ".jpeg", ".png")) if (static / "photos").is_dir() else []
     photo = random.choice(photos) if photos else None

@@ -68,3 +68,22 @@ def test_the_first_screen_is_the_game_not_a_system_prompt():
             assert pick.mode is None and not pick.chosen.is_set()
             assert get("/pick/lab")[0] == 200
             assert pick.mode == "lab" and pick.chosen.is_set()
+
+
+def test_the_first_screen_serves_files_through_a_symlinked_bundle(tmp_path, monkeypatch):
+    """A Mac .app keeps its data in Resources and symlinks it from Frameworks.
+    The chooser must serve static files reached through that link; it once
+    answered 404 for every one of them, which the packaged smoke test caught."""
+    from http.client import HTTPConnection
+    import contextlib
+    import desktop_game
+    real = Path(desktop_game.__file__).resolve().parent
+    fake = tmp_path / "Frameworks"
+    (fake / "app" / "web").mkdir(parents=True)
+    (fake / "app" / "web" / "static").symlink_to(real / "app" / "web" / "static", target_is_directory=True)
+    monkeypatch.setattr(desktop_game, "__file__", str(fake / "desktop_game.py"))
+    with desktop_game.picker(port=47858):
+        with contextlib.closing(HTTPConnection("127.0.0.1", 47858, timeout=20)) as conn:
+            conn.request("GET", "/static/css/tokens/fonts.css")
+            r = conn.getresponse()
+            assert r.status == 200 and b"font-face" in r.read()
