@@ -1,11 +1,79 @@
 {
   "name": "Play to Clinch",
-  "company": "",
-  "copyright": "",
+  "by": {
+    "label": "A Game by",
+    "name": "Ron Bronson"
+  },
+  "company": "Ron Bronson",
+  "copyright": "A Game by Ron Bronson",
   "credits": [
     {
-      "title": "Logo",
-      "lines": ["The court is “Tennis” by Asiah, from Noun Project."]
+      "title": "Art",
+      "rows": [
+        [
+          "Pictures",
+          "Ron Bronson"
+        ],
+        [
+          "Court in the logo",
+          "“Tennis” by Asiah, Noun Project"
+        ],
+        [
+          "Icons",
+          "Font Awesome"
+        ],
+        [
+          "Flags",
+          "flag-icons"
+        ]
+      ]
+    },
+    {
+      "title": "Typefaces",
+      "rows": [
+        [
+          "Wordmark",
+          "PP Pangram Compressed, Pangram Pangram"
+        ],
+        [
+          "Headlines",
+          "Author, Indian Type Foundry"
+        ],
+        [
+          "Text",
+          "Hanken Grotesk, Hanken Design Co."
+        ],
+        [
+          "Numbers",
+          "RX100"
+        ]
+      ]
+    },
+    {
+      "title": "Data",
+      "rows": [
+        [
+          "Hometowns",
+          "GeoNames and the US Census Bureau"
+        ],
+        [
+          "Name frequencies",
+          "US Census Bureau and the Social Security Administration"
+        ]
+      ]
+    },
+    {
+      "title": "Built with",
+      "rows": [
+        [
+          "Game",
+          "Python and Flask"
+        ],
+        [
+          "Desktop app",
+          "pywebview and PyInstaller"
+        ]
+      ]
     }
   ]
 }

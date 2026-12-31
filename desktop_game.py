@@ -281,7 +281,8 @@ def smoke_test(mode):
                 for path, match in [("/start" if mode == "college" else "/jhsaa-lab", expected),
                                     *([("/title", "New game"),
                                        # A built copy must know its own version (0.0.0 shipped once).
-                                       ("/credits", "<b>Version</b>20")] if mode == "college" else []),
+                                       ("/credits", "<b>Version</b>20"),
+                                       ("/credits", "Ron Bronson")] if mode == "college" else []),
                                     ("/static/assets/logo-mark.svg", "<svg")]:
                     conn.request("GET", path)
                     response = conn.getresponse()

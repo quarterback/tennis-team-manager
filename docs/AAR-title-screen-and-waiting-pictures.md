@@ -133,8 +133,12 @@ Nobody had set a version, and PyInstaller's default for a Mac app is 0.0.0.
   (the signature covers Info.plist). The smoke tests run after that.
 - The packaged smoke test fetches `/credits` and requires a version.
 
-**The owner's own credit is not in yet.** No wording existed anywhere in the
-repo, and a credit is theirs to word. It goes in `about.json`.
+**The owner then gave the credit: "A Game by Ron Bronson"**, and asked for
+the colophon too, on a better credits screen. `about.json` now carries `by`
+(the lead credit) and sections of [what, who] rows: art, typefaces, data,
+built with. Only things found in the repo are listed, and a foundry is named
+only where it is certain. `/credits` is a credits screen in the manner of a
+game's: the name large in the wordmark face, then "what ..... who" rows.
 
 Not checked on real hardware: the Mac About panel and the Windows details
 tab. The files they read are checked by test and by the build.
