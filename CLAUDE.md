@@ -5051,6 +5051,11 @@ the game's name face. See `docs/AAR-title-screen-and-waiting-pictures.md`.
 - **White type over a picture always sits on dark glass** (the title column, the
   loader and overlay message boxes). A gradient shade read fine on dark pictures
   and failed on bright ones; do not go back to one.
+- **Credits, copyright and the desktop version come from `about.json`** (repo
+  root). `/credits`, the Mac About panel (`Credits.rtf`) and the Windows file
+  details are all built from it by `desktop/about.py`; the version is the build
+  date plus build number. Edit that file, never the template. The wording of the
+  owner's credit is the owner's: do not write one for them.
 - Both desktop workflows build on every push to main and replace the public
   downloads (`windows-beta-1`, `mac-beta-1`). The website is offline (owner,
   2026-12): `deploy.yml` runs by hand only.

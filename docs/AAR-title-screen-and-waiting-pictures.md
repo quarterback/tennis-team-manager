@@ -116,3 +116,26 @@ passed. The folder is resolved now, and a test builds a symlinked folder to
 pin it. Nothing broken was published: the publish job only runs after both
 builds pass.
 
+## Addendum — the About panel read 0.0.0 and credits had one home too many
+
+The owner: the desktop About "shows 0.0.0", and the credits do not name them.
+Nobody had set a version, and PyInstaller's default for a Mac app is 0.0.0.
+
+- **`about.json` at the repo root is the one place credits live** (name,
+  company, copyright, credit blocks). `/credits` reads it (`server._about`),
+  and `desktop/about.py` turns the same file into `Credits.rtf` (what the Mac
+  About panel shows) and a Windows version resource (Properties, Details).
+- **The version is the build date plus the build number** (2026.12.31,
+  build 57), so it is always current and nobody bumps a number.
+  `build-info.json` rides in the bundle and `/credits` shows it.
+- Mac: the PyInstaller command line cannot set a version, so
+  `build-mac.sh` stamps Info.plist after the build and signs again
+  (the signature covers Info.plist). The smoke tests run after that.
+- The packaged smoke test fetches `/credits` and requires a version.
+
+**The owner's own credit is not in yet.** No wording existed anywhere in the
+repo, and a credit is theirs to word. It goes in `about.json`.
+
+Not checked on real hardware: the Mac About panel and the Windows details
+tab. The files they read are checked by test and by the build.
+

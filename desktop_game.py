@@ -279,7 +279,9 @@ def smoke_test(mode):
             expected = 'Start your league' if mode == 'college' else 'High school tennis'
             with contextlib.closing(HTTPConnection("127.0.0.1", port, timeout=60)) as conn:
                 for path, match in [("/start" if mode == "college" else "/jhsaa-lab", expected),
-                                    *([("/title", "New game")] if mode == "college" else []),
+                                    *([("/title", "New game"),
+                                       # A built copy must know its own version (0.0.0 shipped once).
+                                       ("/credits", "<b>Version</b>20")] if mode == "college" else []),
                                     ("/static/assets/logo-mark.svg", "<svg")]:
                     conn.request("GET", path)
                     response = conn.getresponse()
