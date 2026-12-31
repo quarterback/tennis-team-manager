@@ -145,3 +145,7 @@ tab. The files they read are checked by test and by the build.
 
 The owner then said the pictures may be noted as made with Midjourney, and the
 Art section says so.
+
+The Mac build for that change passed its checks and then failed to upload
+(GitHub timed out receiving the file), so nothing was published. A build can
+only be started again by a new commit from here, which is what this note is.
