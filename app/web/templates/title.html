@@ -32,16 +32,28 @@ body{background:#0e1512 center/cover no-repeat fixed;color:#fff;font-family:var(
 .item:focus-visible{box-shadow:0 0 0 2px #fff inset}
 .item.first{border-left-color:#f28a2e}
 .item.first b{font-size:58px;line-height:58px}
-.cr-h{font:800 58px/58px var(--wm);letter-spacing:.01em;margin:0 0 14px 18px}
-.cr{list-style:none;margin:0 0 18px;padding:0 18px;font-size:17px;line-height:25px;color:rgba(255,255,255,.9)}
-.cr li{margin:0 0 12px}
-.cr b{display:block;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.7);font-weight:600}
+.wrap.wide{width:min(860px,100%);margin:0 auto;border-left:1px solid rgba(255,255,255,.14)}
+.credits{margin:40px 0 0}
+.cr-h{font:600 14px/20px var(--font-text,sans-serif);letter-spacing:.22em;text-transform:uppercase;color:#f28a2e;margin:0 0 10px}
+.cr-by{margin:0 0 28px}
+.cr-by span{display:block;font-size:18px;line-height:24px;color:rgba(255,255,255,.82)}
+.cr-by b{display:block;font:800 96px/.92 var(--wm);letter-spacing:.01em}
+.credits h2{font:800 34px/36px var(--wm);letter-spacing:.02em;color:#f28a2e;margin:26px 0 8px}
+.credits dl{margin:0}
+.cr-row{display:flex;align-items:baseline;gap:10px;font-size:17px;line-height:26px;padding:3px 0}
+.cr-row dt{flex:none;color:rgba(255,255,255,.78)}
+.cr-row i{flex:1 1 24px;min-width:24px;border-bottom:2px dotted rgba(255,255,255,.34);transform:translateY(-5px)}
+.cr-row dd{margin:0;text-align:right;max-width:62%;color:#fff;font-weight:600}
+.cr-ver{margin:28px 0 8px;font-size:15px;color:rgba(255,255,255,.78)}
+.cr-ver b{font-weight:600;margin-right:8px}
+.cr-back{margin:8px 0 0 -18px;display:inline-block}
 @media (max-width:700px){.wrap{padding:28px 18px}.wm{font-size:58px}.brand img{width:56px;height:56px}
-  .item b{font-size:32px;line-height:34px}.item.first b{font-size:42px;line-height:44px}}
+  .item b{font-size:32px;line-height:34px}.item.first b{font-size:42px;line-height:44px}
+  .cr-by b{font-size:64px}.cr-row{flex-wrap:wrap;font-size:16px}.cr-row i{display:none}.cr-row dt{flex:1 0 100%}.cr-row dd{max-width:none;text-align:left}}
 </style>
 </head>
 <body{% if photos %} style="background-image:url('{{ url_for('static', filename='photos/' ~ (pick or (photos|random))) }}')"{% endif %}>
-<main class="wrap">
+<main class="wrap{% if view == 'credits' %} wide{% endif %}">
   <div class="brand">
     <img src="{{ url_for('static', filename='assets/logo-mark-white.svg') }}" alt="">
     <div>
@@ -50,18 +62,21 @@ body{background:#0e1512 center/cover no-repeat fixed;color:#fff;font-family:var(
     </div>
   </div>
   {% if view == 'credits' %}
-  <section class="menu" aria-labelledby="cr-h">
+  {# A credits screen in the manner of a game's: the lead credit, then
+     sections of "what ..... who". Every word comes from about.json at the
+     repo root; the desktop About panel is built from the same file. #}
+  <section class="credits" aria-labelledby="cr-h">
     <h1 class="cr-h" id="cr-h">Credits</h1>
-    {# The credits live in about.json at the repo root; the desktop About
-       panel is built from the same file. #}
-    <ul class="cr">
-      {% for block in about.credits %}
-      <li><b>{{ block.title }}</b>{% for line in block.lines %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</li>
+    {% if about.by %}<p class="cr-by"><span>{{ about.by.label }}</span><b>{{ about.by.name }}</b></p>{% endif %}
+    {% for block in about.credits %}
+    <h2>{{ block.title }}</h2>
+    <dl>
+      {% for row in block.rows %}<div class="cr-row"><dt>{{ row[0] }}</dt><i aria-hidden="true"></i><dd>{{ row[1] }}</dd></div>
       {% endfor %}
-      {% if about.copyright %}<li>{{ about.copyright }}</li>{% endif %}
-      {% if about.build_info %}<li><b>Version</b>{{ about.build_info.version }}{% if about.build_info.build %} (build {{ about.build_info.build }}){% endif %}</li>{% endif %}
-    </ul>
-    <a class="item" href="{{ url_for('title') }}"><b>Back</b><span>To the title screen</span></a>
+    </dl>
+    {% endfor %}
+    {% if about.build_info %}<p class="cr-ver"><b>Version</b>{{ about.build_info.version }}{% if about.build_info.build %} (build {{ about.build_info.build }}){% endif %}</p>{% endif %}
+    <a class="item cr-back" href="{{ url_for('title') }}"><b>Back</b></a>
   </section>
   {% else %}
   <nav class="menu" aria-label="Start">
