@@ -143,3 +143,5 @@ game's: the name large in the wordmark face, then "what ..... who" rows.
 Not checked on real hardware: the Mac About panel and the Windows details
 tab. The files they read are checked by test and by the build.
 
+The owner then said the pictures may be noted as made with Midjourney, and the
+Art section says so.
