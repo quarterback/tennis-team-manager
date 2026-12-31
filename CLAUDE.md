@@ -5046,7 +5046,13 @@ the game's name face. See `docs/AAR-title-screen-and-waiting-pictures.md`.
   JHSAA-only check (same ORDER rule as the `/jhsaa` bypass). Opening the title
   screen starts the background warm.
 - The pictures, the court mark and the face are the owner's choices. Do not swap
-  them or add a tagline.
+  them or add a tagline. Credits live on `/credits`, never on the logo or as a
+  footer line.
+- **White type over a picture always sits on dark glass** (the title column, the
+  loader and overlay message boxes). A gradient shade read fine on dark pictures
+  and failed on bright ones; do not go back to one.
+- Both desktop workflows build on every push to main and replace the public
+  downloads (`windows-beta-1`, `mac-beta-1`).
 
 ## Other notes
 - **‼️ STYLE MATCHUPS ARE A CROSS TERM ON A SEMANTIC STYLE PLANE, IN BOTH FIDELITIES

@@ -21,9 +21,23 @@ thing now." The owner supplied the pictures, a court icon and picked the face.
   sheet of six). It was an unused token set to Author; it now drives the title
   screen and the name in the top bar and side rail.
 - **Mark.** `logo-mark.svg` / `logo-mark-white.svg` are the court the owner
-  sent ("Tennis" by Asiah, Noun Project), credited on the title screen and not
-  on the mark. The desktop builds render their app icon from `logo-mark.svg`,
+  sent ("Tennis" by Asiah, Noun Project), credited on the Credits screen and
+  not on the mark. The desktop builds render their app icon from `logo-mark.svg`,
   so the icon follows.
+
+## Corrections the owner made the same day
+
+- **White type has to read on every picture.** The first build laid the menu
+  on a gradient shade, which was fine on a night match and unreadable on a
+  bright painted sky. The menu is now a dark glass column (`rgba(9,14,12,.80)`
+  plus blur) and the loader and overlay messages sit in a dark glass box, so
+  contrast no longer depends on the picture. Checked on the two brightest
+  pictures at 1440 and 390 wide.
+- **Credits get a screen of their own** (`/credits`, Credits on the title
+  menu and under Tools), not a line along the bottom of the title screen.
+- **Both desktop builds run on every update to main**, as the other two games'
+  do. The `desktop-mac` branch no longer exists (it was merged into main), so
+  a branch-only trigger could no longer rebuild the Mac download at all.
 
 ## Two things that would have gone wrong
 

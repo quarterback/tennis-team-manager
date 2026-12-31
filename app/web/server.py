@@ -131,12 +131,13 @@ LOADING_HTML = """<!doctype html><html lang=en><head><meta charset=utf-8>
  /* With pictures: one fills the window and the message moves to its foot. */
  .pic{position:fixed;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity .9s ease}
  .pic.on{opacity:1}
- .shade{position:fixed;inset:0;display:none;
-   background:linear-gradient(0deg,rgba(10,14,20,.92),rgba(10,14,20,.25) 55%,rgba(10,14,20,.12))}
+ .shade{display:none}
  .msg{display:contents}
  body.art{align-items:flex-start;justify-content:flex-end;gap:0}
- body.art .shade{display:block}
- body.art .msg{display:block;position:relative;padding:0 clamp(20px,5vw,64px) clamp(28px,7vh,64px)}
+ /* The message sits in a dark glass box so it reads over any picture. */
+ body.art .msg{display:block;position:relative;margin:0 clamp(16px,4vw,48px) clamp(20px,6vh,48px);
+   padding:22px 26px;max-width:600px;border-radius:12px;background:rgba(9,14,12,.80);
+   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14)}
  body.art .ring{width:22px;height:22px;border-width:3px;border-color:rgba(255,255,255,.3);
    border-top-color:#fff;display:inline-block;vertical-align:middle;margin-right:12px}
  body.art .t{display:inline-block;vertical-align:middle;font-size:clamp(26px,4vw,44px);font-weight:700;letter-spacing:0}
@@ -299,6 +300,7 @@ NAV_GROUPS = [
         {"id": "research_export", "label": "Export research data", "icon": "fa-solid fa-file-arrow-down", "endpoint": "research_export", "args": {}},
         {"id": "guide",     "label": "Guide",        "icon": "fa-solid fa-book-open", "endpoint": "guide",           "args": {}},
         {"id": "title",     "label": "Title screen", "icon": "fa-solid fa-house", "endpoint": "title",           "args": {}},
+        {"id": "credits",   "label": "Credits",      "icon": "fa-solid fa-award", "endpoint": "credits",         "args": {}},
         {"id": "editor",    "label": "Editor",       "icon": "fa-solid fa-screwdriver-wrench", "endpoint": "editor",          "args": {}},
         {"id": "methodology","label": "Methodology", "icon": "fa-solid fa-ruler-combined", "endpoint": "methodology",      "args": {}},
     ]),
@@ -852,7 +854,7 @@ def create_app(boot_warm: bool = True) -> Flask:
         # The title screen and the save-to-a-file download read no roster cache,
         # so they answer now. Opening the title screen also starts the warm, so
         # the league is warming while the player is still looking at the menu.
-        passes = request.endpoint in ("title", "export_db")
+        passes = request.endpoint in ("title", "credits", "export_db")
         if cur_key and _warmed_salt["v"] == cur_key:
             if not passes:
                 wd.prime()
@@ -933,7 +935,7 @@ def create_app(boot_warm: bool = True) -> Flask:
         return resp
 
     @app.route("/title")
-    def title():
+    def title(view="menu"):
         """The title screen: one of the owner's pictures, the game's name, and
         Continue / New game / Save a copy. The desktop game opens here. Rendered
         straight from the Jinja environment, NOT render_template: the context
@@ -952,9 +954,15 @@ def create_app(boot_warm: bool = True) -> Flask:
             cont = {"year": wd.display_base_year() + w["year"], "week": w["week"],
                     "team": prog["school"] if prog else None}
         html = app.jinja_env.get_template("title.html").render(
-            cont=cont, photos=_photo_names(),
+            cont=cont, photos=_photo_names(), view=view,
             pick=request.args.get("art") if request.args.get("art") in _photo_names() else None)
         return Response(html, mimetype="text/html")
+
+    @app.route("/credits")
+    def credits():
+        """Credits, on a screen of their own (never on the logo). The title
+        screen's picture and glass column with the credits in place of the menu."""
+        return title(view="credits")
 
     @app.route("/start")
     def onboarding():

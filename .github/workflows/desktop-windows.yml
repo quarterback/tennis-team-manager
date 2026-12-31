@@ -1,7 +1,9 @@
 name: Build Play to Clinch for Windows
 on:
   push:
-    branches: [desktop-windows]
+    # main too: every update to the game rebuilds and replaces the public
+    # downloads, so they cannot fall behind the game.
+    branches: [desktop-windows, main]
   workflow_dispatch:
 permissions:
   contents: read
