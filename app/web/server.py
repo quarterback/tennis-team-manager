@@ -84,6 +84,35 @@ from .state import DEFAULT_SEED
 # loop — we warm in a background thread and answer instantly with this loader, which
 # polls /api/ready and reloads itself once the world is warm. Self-contained (no
 # base.html / context processor, which would themselves touch the cold world).
+# ---- Waiting pictures -------------------------------------------------------
+# The owner's pictures, shown full-window wherever the game makes the player
+# wait: the cold-start loader below and base.html's loading overlay (a week
+# advance, a world build). Every picture file in static/photos is used, so
+# adding one to the folder is the whole job. Listing a folder touches no
+# world, which the loader depends on (see the note above it). Empty folder →
+# both screens keep their plain dark look.
+_PHOTOS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "photos")
+_photo_list: dict = {"v": None}
+
+
+def _photo_names() -> list[str]:
+    names = _photo_list["v"]
+    if names is None:
+        try:
+            names = sorted(f for f in os.listdir(_PHOTOS_DIR)
+                           if f.lower().endswith((".webp", ".jpg", ".jpeg", ".png")))
+        except OSError:
+            names = []
+        _photo_list["v"] = names
+    return names
+
+
+def _loading_html() -> str:
+    """The cold-start loader with the picture list filled in."""
+    import json
+    return LOADING_HTML.replace("__PHOTOS__", json.dumps(_photo_names()))
+
+
 _warming = threading.Event()        # set while a background warm is in flight
 _warmed_salt = {"v": None}          # generation salt whose first (slow) prime is done
 LOADING_HTML = """<!doctype html><html lang=en><head><meta charset=utf-8>
@@ -99,11 +128,41 @@ LOADING_HTML = """<!doctype html><html lang=en><head><meta charset=utf-8>
  @keyframes spin{to{transform:rotate(360deg)}}
  .t{font-size:15px;font-weight:600;letter-spacing:.02em}
  .s{font-size:12.5px;color:#8a99a8;max-width:300px;text-align:center;line-height:1.5}
+ /* With pictures: one fills the window and the message moves to its foot. */
+ .pic{position:fixed;inset:0;background:center/cover no-repeat;opacity:0;transition:opacity .9s ease}
+ .pic.on{opacity:1}
+ .shade{position:fixed;inset:0;display:none;
+   background:linear-gradient(0deg,rgba(10,14,20,.92),rgba(10,14,20,.25) 55%,rgba(10,14,20,.12))}
+ .msg{display:contents}
+ body.art{align-items:flex-start;justify-content:flex-end;gap:0}
+ body.art .shade{display:block}
+ body.art .msg{display:block;position:relative;padding:0 clamp(20px,5vw,64px) clamp(28px,7vh,64px)}
+ body.art .ring{width:22px;height:22px;border-width:3px;border-color:rgba(255,255,255,.3);
+   border-top-color:#fff;display:inline-block;vertical-align:middle;margin-right:12px}
+ body.art .t{display:inline-block;vertical-align:middle;font-size:clamp(26px,4vw,44px);font-weight:700;letter-spacing:0}
+ body.art .s{font-size:16px;color:#d6dde5;max-width:560px;text-align:left;margin-top:12px}
+ @media (prefers-reduced-motion:reduce){.pic{transition:none}}
 </style></head><body>
+ <div class=pic id=pa></div><div class=pic id=pb></div><div class=shade></div>
+ <div class=msg>
  <div class=ring></div>
  <div class=t>Warming up the league…</div>
  <div class=s>Building this season's rosters and ratings. This can take up to a minute on a cold start, and the page loads by itself when it's ready.</div>
+ </div>
  <script>
+ (function(){
+   var art=__PHOTOS__.sort(function(){return Math.random()-0.5});
+   if(!art.length) return;
+   document.body.className='art';
+   var L=[document.getElementById('pa'),document.getElementById('pb')],at=0,front=0;
+   function next(){
+     var u='/static/photos/'+art[at++%art.length],img=new Image();
+     img.onload=function(){front=1-front;L[front].style.backgroundImage='url("'+u+'")';
+       L[front].className='pic on';L[1-front].className='pic';};
+     img.src=u;
+   }
+   next(); setInterval(next,7000);
+ })();
  (function poll(){
    fetch('/api/ready',{cache:'no-store'}).then(function(r){return r.json()})
      .then(function(d){ if(d&&d.ready){ location.reload(); } else { setTimeout(poll,1500); } })
@@ -239,6 +298,7 @@ NAV_GROUPS = [
         {"id": "clinch_manage", "label": "Rebuild report", "icon": "fa-solid fa-hammer", "endpoint": "clinch_manage", "args": {}},
         {"id": "research_export", "label": "Export research data", "icon": "fa-solid fa-file-arrow-down", "endpoint": "research_export", "args": {}},
         {"id": "guide",     "label": "Guide",        "icon": "fa-solid fa-book-open", "endpoint": "guide",           "args": {}},
+        {"id": "title",     "label": "Title screen", "icon": "fa-solid fa-house", "endpoint": "title",           "args": {}},
         {"id": "editor",    "label": "Editor",       "icon": "fa-solid fa-screwdriver-wrench", "endpoint": "editor",          "args": {}},
         {"id": "methodology","label": "Methodology", "icon": "fa-solid fa-ruler-combined", "endpoint": "methodology",      "args": {}},
     ]),
@@ -690,6 +750,7 @@ def create_app(boot_warm: bool = True) -> Flask:
     app.jinja_env.filters["profile_badges"] = profile_badges
     from .rankings_data import crest as _crest
     app.jinja_env.globals["crest"] = _crest
+    app.jinja_env.globals["photo_names"] = _photo_names
 
     @app.context_processor
     def _inject_chrome():
@@ -788,8 +849,13 @@ def create_app(boot_warm: bool = True) -> Flask:
             # non-empty salt) so they still get the fast inline re-prime.
             w = wd.load_world()
             cur_key = str(w["id"]) if w else None
+        # The title screen and the save-to-a-file download read no roster cache,
+        # so they answer now. Opening the title screen also starts the warm, so
+        # the league is warming while the player is still looking at the menu.
+        passes = request.endpoint in ("title", "export_db")
         if cur_key and _warmed_salt["v"] == cur_key:
-            wd.prime()
+            if not passes:
+                wd.prime()
             return
         if not _warming.is_set():
             _warming.set()
@@ -802,7 +868,9 @@ def create_app(boot_warm: bool = True) -> Flask:
                     _warming.clear()
 
             threading.Thread(target=_warm, name="world-warm", daemon=True).start()
-        return Response(LOADING_HTML, mimetype="text/html")
+        if passes:
+            return
+        return Response(_loading_html(), mimetype="text/html")
 
     @app.route("/export/db")
     def export_db():
@@ -863,6 +931,30 @@ def create_app(boot_warm: bool = True) -> Flask:
                          as_attachment=True, download_name="tennis.db")
         resp.headers["ETag"] = etag
         return resp
+
+    @app.route("/title")
+    def title():
+        """The title screen: one of the owner's pictures, the game's name, and
+        Continue / New game / Save a copy. The desktop game opens here. Rendered
+        straight from the Jinja environment, NOT render_template: the context
+        processor builds the whole shell and would touch the cold world, and
+        this page has to answer before the league is warm."""
+        if os.environ.get("JHSAA_LAB_MODE"):
+            return redirect(url_for("jhsaa_lab"))
+        from app import worldconfig
+        w = wd.load_world()
+        cont = None
+        if w:
+            try:
+                prog = worldconfig.user_program()
+            except Exception:
+                prog = None
+            cont = {"year": wd.display_base_year() + w["year"], "week": w["week"],
+                    "team": prog["school"] if prog else None}
+        html = app.jinja_env.get_template("title.html").render(
+            cont=cont, photos=_photo_names(),
+            pick=request.args.get("art") if request.args.get("art") in _photo_names() else None)
+        return Response(html, mimetype="text/html")
 
     @app.route("/start")
     def onboarding():
