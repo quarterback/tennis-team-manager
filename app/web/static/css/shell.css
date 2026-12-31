@@ -52,9 +52,11 @@ body { background: var(--fm-app-bg); }
   border-bottom: 1px solid var(--border-subtle);
 }
 .fm-brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+/* The game's name is set in its wordmark face (PP Pangram Compressed, owner's
+   pick 2026-12). It is a narrow face, so it runs larger than body headings. */
 .fm-brand-title {
-  font-family: var(--font-display); font-weight: 800; font-size: 20px;
-  letter-spacing: -0.01em; color: var(--text-primary);
+  font-family: var(--font-wordmark); font-weight: 800; font-size: 28px;
+  letter-spacing: 0.01em; line-height: 1; color: var(--text-primary);
 }
 .fm-brand-sub {
   font-size: 13px; font-weight: 600; letter-spacing: 0.04em;
@@ -110,8 +112,8 @@ body { background: var(--fm-app-bg); }
 .fm-topbrand, .fm-tn-btn, .fm-gc-k, .fm-gc-v, .fm-advance { white-space: nowrap; }
 .fm-topbrand, .fm-uniform, .fm-gc, .fm-topbar-right, .fm-advance { flex: none; }
 .fm-topbrand {
-  font-family: var(--font-display); font-weight: 800; font-size: 20px;
-  letter-spacing: -0.01em; color: var(--text-primary); text-decoration: none;
+  font-family: var(--font-wordmark); font-weight: 800; font-size: 30px; line-height: 1;
+  letter-spacing: 0.01em; color: var(--text-primary); text-decoration: none;
   padding-right: 16px; margin-right: 16px; border-right: 1px solid var(--border-subtle);
 }
 .fm-hamburger {

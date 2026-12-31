@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play to Clinch</title>
+<link rel="icon" href="{{ url_for('static', filename='assets/logo-mark.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tokens/fonts.css') }}">
+{# The title screen. Stands outside the app shell (no base.html) so it can
+   answer before the league is warm; server.title renders it without the
+   context processor. The picture is one of static/photos, a new one each
+   visit. Menu on the left over a dark shade, the picture everywhere else. #}
+<style>
+:root{--wm:var(--font-wordmark,'Arial Narrow',sans-serif)}
+html,body{height:100%;margin:0}
+body{background:#0e1512 center/cover no-repeat fixed;color:#fff;font-family:var(--font-text,'Helvetica Neue',Arial,sans-serif)}
+.shade{position:fixed;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(9,14,12,.90) 0,rgba(9,14,12,.72) 26%,rgba(9,14,12,.20) 56%,rgba(9,14,12,.04) 100%),
+             linear-gradient(0deg,rgba(9,14,12,.5),rgba(9,14,12,0) 34%)}
+.wrap{position:relative;display:flex;flex-direction:column;box-sizing:border-box;min-height:100vh;width:min(560px,100%);padding:48px 40px 40px 56px}
+.brand{display:flex;align-items:center;gap:18px}
+.brand img{width:84px;height:84px;display:block;flex:none}
+.wm{font:800 88px/.9 var(--wm);letter-spacing:.01em;white-space:nowrap;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+.tag{font-size:17px;line-height:22px;color:rgba(255,255,255,.82);margin-top:8px;letter-spacing:.14em;text-transform:uppercase}
+.menu{display:flex;flex-direction:column;gap:6px;margin:auto 0}
+.item{display:block;box-sizing:border-box;width:100%;padding:14px 18px;border-left:4px solid transparent;border-radius:0 8px 8px 0;
+  color:#fff;text-decoration:none}
+.item b{display:block;font:800 42px/44px var(--wm);letter-spacing:.01em}
+.item span{display:block;font-size:16px;line-height:23px;color:rgba(255,255,255,.80)}
+.item:hover,.item:focus-visible{background:rgba(255,255,255,.12);outline:0}
+.item:focus-visible{box-shadow:0 0 0 2px #fff inset}
+.item.first{border-left-color:#f28a2e}
+.item.first b{font-size:58px;line-height:58px}
+.foot{font-size:13px;line-height:18px;color:rgba(255,255,255,.72);margin:0}
+@media (max-width:700px){.wrap{padding:28px 18px}.wm{font-size:58px}.brand img{width:56px;height:56px}
+  .item b{font-size:32px;line-height:34px}.item.first b{font-size:42px;line-height:44px}}
+</style>
+</head>
+<body{% if photos %} style="background-image:url('{{ url_for('static', filename='photos/' ~ (pick or (photos|random))) }}')"{% endif %}>
+<div class="shade"></div>
+<main class="wrap">
+  <div class="brand">
+    <img src="{{ url_for('static', filename='assets/logo-mark-white.svg') }}" alt="">
+    <div>
+      <div class="wm">Play to Clinch</div>
+      <div class="tag">Tennis Manager</div>
+    </div>
+  </div>
+  <nav class="menu" aria-label="Start">
+    {% if cont %}
+    <a class="item first" href="{{ url_for('dashboard') }}">
+      <b>Continue</b>
+      <span>{{ cont.year }} season, week {{ cont.week }}{% if cont.team %}, coaching {{ cont.team }}{% endif %}</span>
+    </a>
+    {% endif %}
+    <a class="item{% if not cont %} first{% endif %}" href="{{ url_for('onboarding') }}">
+      <b>New game</b>
+      <span>{% if cont %}Start over with a new world. It replaces the one you have now.{% else %}Set up a world and start on opening day{% endif %}</span>
+    </a>
+    {% if cont %}
+    <a class="item" href="{{ url_for('export_db') }}">
+      <b>Save a copy</b>
+      <span>Download this world as a file to keep</span>
+    </a>
+    {% endif %}
+    <a class="item" href="{{ url_for('guide') }}">
+      <b>Guide</b>
+      <span>How the game works</span>
+    </a>
+  </nav>
+  <p class="foot">Credits: the court in the logo is Tennis by Asiah, from Noun Project.</p>
+</main>
+</body>
+</html>

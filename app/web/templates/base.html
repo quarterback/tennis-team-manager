@@ -255,6 +255,8 @@ window.addEventListener('pageshow', function(e) {
         not "broken". Shown only after a short delay, so quick actions don't
         flash it. ---- #}
   <div id="loading-overlay" class="loading-overlay" hidden aria-live="polite">
+    <div class="loading-pic" id="loading-pic-a"></div><div class="loading-pic" id="loading-pic-b"></div>
+    <div class="loading-shade"></div>
     <div class="loading-card">
       <div class="loading-spinner" aria-hidden="true"></div>
       <div class="loading-title" id="loading-title">Working…</div>
@@ -278,6 +280,25 @@ window.addEventListener('pageshow', function(e) {
     .loading-sub{margin-top:.75rem;font-size:.84rem;line-height:1.45;color:#9aa4b2}
     .loading-elapsed{margin-top:1rem;font-size:.78rem;color:#6b7585;
       font-variant-numeric:tabular-nums}
+    /* With pictures in static/photos: one fills the window, changing every few
+       seconds, and the message sits at its foot instead of in a card. */
+    .loading-pic,.loading-shade{display:none}
+    .loading-overlay.art{align-items:flex-end;justify-content:flex-start;background:#0c0e12;backdrop-filter:none}
+    .loading-overlay.art .loading-pic{display:block;position:absolute;inset:0;background:center/cover no-repeat;
+      opacity:0;transition:opacity .9s ease}
+    .loading-overlay.art .loading-pic.on{opacity:1}
+    .loading-overlay.art .loading-shade{display:block;position:absolute;inset:0;
+      background:linear-gradient(0deg,rgba(10,14,20,.93),rgba(10,14,20,.3) 58%,rgba(10,14,20,.12))}
+    .loading-overlay.art .loading-card{position:relative;max-width:44rem;margin:0;
+      padding:0 clamp(20px,5vw,64px) clamp(28px,7vh,64px);background:none;border:0;box-shadow:none;text-align:left}
+    .loading-overlay.art .loading-spinner{width:22px;height:22px;border-width:3px;margin:0 12px 0 0;
+      display:inline-block;vertical-align:middle;border-color:rgba(255,255,255,.3);border-top-color:#fff}
+    .loading-overlay.art .loading-title{display:inline-block;vertical-align:middle;
+      font-size:clamp(1.6rem,4vw,2.75rem);line-height:1.1}
+    .loading-overlay.art .loading-stage{font-size:1.15rem;color:#fff}
+    .loading-overlay.art .loading-sub{font-size:.95rem;color:#d6dde5;max-width:36rem}
+    .loading-overlay.art .loading-elapsed{font-size:.85rem;color:#b8c2cd}
+    @media (prefers-reduced-motion:reduce){.loading-overlay.art .loading-pic{transition:none}}
   </style>
   <script>
   (function(){
@@ -287,7 +308,22 @@ window.addEventListener('pageshow', function(e) {
     var stageEl=document.getElementById('loading-stage');
     var subEl=document.getElementById('loading-sub');
     var secsEl=document.getElementById('loading-secs');
+    var art={{ photo_names()|tojson }}.sort(function(){return Math.random()-0.5});
+    var layers=[document.getElementById('loading-pic-a'),document.getElementById('loading-pic-b')];
+    var artAt=0, front=0;
+    function artUrl(i){return {{ url_for('static', filename='photos/')|tojson }}+art[i%art.length];}
+    function nextPicture(){
+      var u=artUrl(artAt++), img=new Image();
+      img.onload=function(){
+        front=1-front;
+        layers[front].style.backgroundImage='url("'+u+'")';
+        layers[front].classList.add('on'); layers[1-front].classList.remove('on');
+        new Image().src=artUrl(artAt);
+      };
+      img.src=u;
+    }
     function start(cfg){
+      if(art.length){ overlay.classList.add('art'); nextPicture(); setInterval(nextPicture,7000); }
       titleEl.textContent=cfg.title||'Working…';
       subEl.textContent=cfg.sub||'';
       var stages=cfg.stages&&cfg.stages.length?cfg.stages:[''];
@@ -300,6 +336,7 @@ window.addEventListener('pageshow', function(e) {
     document.querySelectorAll('form[data-loading]').forEach(function(f){
       f.addEventListener('submit',function(e){
         if(e.defaultPrevented) return;
+        if(art.length) new Image().src=artUrl(0);   // fetch the first picture now
         var cfg={}; try{cfg=JSON.parse(f.getAttribute('data-loading'))||{};}catch(e){}
         // Delay so a fast action (most weekly advances) navigates before the
         // overlay ever appears; a slow one (first build/advance) shows it.

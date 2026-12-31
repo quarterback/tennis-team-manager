@@ -1,6 +1,4 @@
 <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Play to Clinch">
-  <rect x="13" y="12" width="38" height="40" rx="1.5" fill="none" stroke="#ffffff" stroke-opacity="0.65" stroke-width="2.4"></rect>
-  <line x1="13" y1="32" x2="51" y2="32" stroke="#ffffff" stroke-opacity="0.65" stroke-width="2.4"></line>
-  <line x1="9" y1="48" x2="55" y2="48" stroke="#ffffff" stroke-width="4" stroke-linecap="round"></line>
-  <circle cx="32" cy="48" r="7.5" fill="#e6f24a" stroke="#ffffff" stroke-width="2"></circle>
+  <!-- The court is "Tennis" by Asiah, from Noun Project. Credited on the title screen, not on the mark. -->
+  <path d="m48.379 75.926v-3.2422h-42.129v3.2422zm45.371-3.2422h-42.129v3.2422h42.129zm-87.5-42.129v38.887h22.684v-38.887zm25.926 21.066v17.82h16.203v-17.82zm35.648 0h-16.203v17.82h16.203zm3.2422-21.066v38.887h22.684v-38.887zm-38.891 17.82h16.203v-17.82h-16.203zm19.445-17.82v17.82h16.203v-17.82zm-45.371-6.4805v3.2422h42.129v-3.2422zm45.371 0v3.2422h42.129v-3.2422z" fill="#ffffff" fill-rule="evenodd" transform="translate(-2 -2) scale(0.68)"></path>
 </svg>
