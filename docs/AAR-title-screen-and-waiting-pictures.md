@@ -77,3 +77,34 @@ test_there_is_exactly_one_advance_route` fails on main as well
 - The web game still lands on `/` (dashboard, or `/start` with no world); only
   the desktop game opens on the title screen.
 - Not seen in the packaged Windows or Mac window.
+
+## Addendum — the first screen was still a system prompt
+
+The owner opened the rebuilt Mac app and got a macOS dialog ("College Tennis
+… High School Tennis … Quit / High School / College") before any window:
+"why isn't the tennis game with a loading screen". `/title` was only reached
+after clicking College. The prompt lived in `desktop_mac.choose_mode`
+(osascript) and `desktop_windows.choose_mode` (tkinter) and ran before the
+window existed, because the mode and save file are process-wide and must be
+set before any game module is imported.
+
+- **`desktop_game.picker`** is now the first screen: a tiny stdlib server that
+  reads only the bundled static files and shows the picture, the name and the
+  two games in the game window. `play()` opens the window on it; a worker
+  thread waits for the pick, starts the chosen game's server and points the
+  same window at it (`/title` for college, `/jhsaa-lab` for high school).
+- Both `choose_mode` functions are deleted, with their smoke-test calls.
+- The packaged smoke test fetches the chooser, its stylesheet and mark, and a
+  pick, so a bundle that cannot find its static files fails the build.
+
+**Checked:** `play()` end to end for both games with a stand-in window object
+(chooser → pick → server up → window pointed at the game → game page 200 →
+window closed → threads gone); the failure path (a missing package) raised to
+the caller; the chooser in a real browser; wrong `Host` 403, path escape 404.
+**Not checked:** the real window on a Mac or Windows machine. The window calls
+used (`create_window(url)`, `load_url`, `set_title`, `events.closed`) are
+standard pywebview 6 API, but nobody has seen this launch on real hardware.
+
+Also: `deploy.yml` no longer runs on every update. The owner took the website
+offline, so each run failed against a host that is gone.
+

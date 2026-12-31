@@ -11,9 +11,9 @@ TITLE = "Play to Clinch"
 
 
 if sys.platform == "win32":
-    from desktop_windows import choose_mode, support, show_error
+    from desktop_windows import support, show_error
 else:
-    from desktop_mac import choose_mode, support, show_error
+    from desktop_mac import support, show_error
 
 
 def configure(mode):
@@ -61,6 +61,107 @@ def game_app(mode):
     return app
 
 
+PICKER_PORT = 47850
+_PICKER_CSS = """
+html,body{height:100%;margin:0}
+body{background:#0e1512 center/cover no-repeat fixed;color:#fff;font-family:var(--font-text,'Helvetica Neue',Arial,sans-serif)}
+.wrap{display:flex;flex-direction:column;box-sizing:border-box;min-height:100vh;width:min(600px,100%);
+  padding:48px 44px 36px 56px;background:rgba(9,14,12,.80);-webkit-backdrop-filter:blur(16px) saturate(1.1);
+  backdrop-filter:blur(16px) saturate(1.1);border-right:1px solid rgba(255,255,255,.14)}
+.brand{display:flex;align-items:center;gap:18px}
+.brand img{width:84px;height:84px;display:block;flex:none}
+h1{font:800 88px/.9 var(--font-wordmark,'Arial Narrow',sans-serif);letter-spacing:.01em;margin:0;white-space:nowrap}
+.tag{font-size:17px;line-height:22px;color:rgba(255,255,255,.82);margin-top:8px;letter-spacing:.14em;text-transform:uppercase}
+.menu{display:flex;flex-direction:column;gap:6px;margin:auto 0}
+.item{display:block;padding:14px 18px;border-left:4px solid transparent;border-radius:0 8px 8px 0;color:#fff;text-decoration:none}
+.item b{display:block;font:800 58px/58px var(--font-wordmark,'Arial Narrow',sans-serif);letter-spacing:.01em}
+.item span{display:block;font-size:16px;line-height:23px;color:rgba(255,255,255,.82)}
+.item:hover,.item:focus-visible{background:rgba(255,255,255,.12);outline:0}
+.item.first{border-left-color:#f28a2e}
+.note{font-size:14px;line-height:20px;color:rgba(255,255,255,.72);margin:0}
+.wait{font:800 58px/60px var(--font-wordmark,'Arial Narrow',sans-serif);margin:auto 0 8px}
+"""
+
+
+def _picker_page(photo, body):
+    art = f" style=\"background-image:url('/static/photos/{photo}')\"" if photo else ""
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>{TITLE}</title>
+<link rel="stylesheet" href="/static/css/tokens/fonts.css"><style>{_PICKER_CSS}</style></head>
+<body{art}><main class="wrap">
+<div class="brand"><img src="/static/assets/logo-mark-white.svg" alt="">
+<div><h1>{TITLE}</h1><div class="tag">Tennis Manager</div></div></div>
+{body}</main></body></html>""".encode("utf-8")
+
+
+_PICKER_MENU = """<nav class="menu" aria-label="Choose a game">
+<a class="item first" href="/pick/college"><b>College tennis</b><span>Coach a team, recruit players or follow a league</span></a>
+<a class="item" href="/pick/lab"><b>High school tennis</b><span>Simulate seasons in Jefferson and follow players over time</span></a>
+</nav><p class="note">Each game saves separately on this computer.</p>"""
+
+
+@contextlib.contextmanager
+def picker(port=PICKER_PORT):
+    """The first screen: the game's picture, its name, and the two games.
+
+    The choice has to be made BEFORE any game module is imported (the save
+    file and the mode are process-wide), so this is a tiny server of its own
+    that reads only static files. It used to be a native dialog box in front
+    of the window; the owner opened the game and got a system prompt where a
+    title screen belonged. Yields (url, state); state.chosen is set and
+    state.mode holds "college" or "lab" once a game is picked."""
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    import mimetypes
+    import random
+    import types
+    static = Path(__file__).resolve().parent / "app" / "web" / "static"
+    photos = sorted(p.name for p in (static / "photos").glob("*")
+                    if p.suffix.lower() in (".webp", ".jpg", ".jpeg", ".png")) if (static / "photos").is_dir() else []
+    photo = random.choice(photos) if photos else None
+    state = types.SimpleNamespace(mode=None, chosen=threading.Event())
+    host = f"127.0.0.1:{port}"
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def reply(self, body, kind="text/html; charset=utf-8", status=200):
+            self.send_response(status)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store" if kind.startswith("text/html") else "max-age=3600")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            if self.headers.get("Host") != host:
+                return self.reply(b"Local game only", status=403)
+            path = self.path.split("?", 1)[0]
+            if path == "/":
+                return self.reply(_picker_page(photo, _PICKER_MENU))
+            if path in ("/pick/college", "/pick/lab"):
+                state.mode = path.rsplit("/", 1)[1]
+                state.chosen.set()
+                name = "high school tennis" if state.mode == "lab" else "college tennis"
+                return self.reply(_picker_page(photo, f'<p class="wait">Opening {name}…</p>'
+                                               '<p class="note">This takes a few seconds.</p>'))
+            if path.startswith("/static/"):
+                target = (static / path[len("/static/"):]).resolve()
+                if target.is_relative_to(static) and target.is_file():
+                    kind = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+                    return self.reply(target.read_bytes(), kind)
+            self.reply(b"Not found", status=404)
+
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    thread = threading.Thread(target=server.serve_forever, name="picker", daemon=True)
+    thread.start()
+    try:
+        yield "http://" + host + "/", state
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 @contextlib.contextmanager
 def serving(mode, port):
     from waitress import create_server, wasyncore
@@ -99,10 +200,12 @@ def serving(mode, port):
 
 
 def play():
+    """One window from the first moment: the chooser, then the chosen game.
+
+    The game's server cannot start until a game is picked (see `picker`), so
+    the window opens on the chooser and a worker thread starts the game and
+    points the window at it."""
     import webview
-    mode = choose_mode()
-    if not mode:
-        return
     webview.settings["ALLOW_DOWNLOADS"] = True
     options = {}
     if sys.platform == "win32":
@@ -110,15 +213,45 @@ def play():
         if not winforms.is_chromium:
             raise RuntimeError("Install the Microsoft Edge WebView2 Runtime and reopen the game.")
         options["storage_path"] = str(support() / "WebView2")
-    with serving(mode, 47851 if mode == "college" else 47852) as url:
-        title = TITLE + (" — High School" if mode == "lab" else " — College")
-        window = webview.create_window(title, url, width=1220, height=780,
+    with picker() as (start_url, pick):
+        window = webview.create_window(TITLE, start_url, width=1220, height=780,
                                        min_size=(800, 540), confirm_close=True)
+        closed = threading.Event()
+        window.events.closed += closed.set
+
         def busy():
             if any(t.name == "jhsaa-lab-job" for t in threading.enumerate()):
                 return False
         window.events.closing += busy
-        webview.start(private_mode=False, **options)
+        failure = []
+
+        def run():
+            try:
+                while not pick.chosen.wait(0.2):
+                    if closed.is_set():
+                        return
+                mode = pick.mode
+                with serving(mode, 47851 if mode == "college" else 47852) as url:
+                    try:
+                        window.set_title(TITLE + (" — High School" if mode == "lab" else " — College"))
+                    except Exception:
+                        pass                      # a title is not worth failing the launch
+                    window.load_url(url)
+                    closed.wait()
+            except Exception as exc:
+                traceback.print_exc()
+                failure.append(exc)
+                try:
+                    window.destroy()
+                except Exception:
+                    pass
+
+        worker = threading.Thread(target=run, name="game", daemon=True)
+        webview.start(worker.start, private_mode=False, **options)
+        closed.set()
+        worker.join(timeout=130)
+        if failure:
+            raise failure[0]
 
 
 def smoke_test(mode):
@@ -127,9 +260,17 @@ def smoke_test(mode):
     from http.client import HTTPConnection
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:
         os.environ.update(HOME=home, USERPROFILE=home, LOCALAPPDATA=str(Path(home) / "Local"))
-        if sys.platform == "win32":
-            assert choose_mode(check=mode) == mode
         os.environ["PTC_NO_BOOT_WARM"] = "1"
+        # The chooser is the first thing a player sees and reads the bundled
+        # static files directly, so prove it from the packaged copy.
+        with picker() as (_, pick):
+            with contextlib.closing(HTTPConnection("127.0.0.1", PICKER_PORT, timeout=30)) as conn:
+                for path, match in [("/", "High school tennis"), ("/static/css/tokens/fonts.css", "font-face"),
+                                    ("/static/assets/logo-mark-white.svg", "<svg"), (f"/pick/{mode}", "Opening")]:
+                    conn.request("GET", path)
+                    response = conn.getresponse()
+                    assert response.status == 200 and match.encode() in response.read(), path
+            assert pick.mode == mode
         port = 47851 if mode == "college" else 47852
         with serving(mode, port) as url:
             expected = 'Start your league' if mode == 'college' else 'High school tennis'
@@ -141,8 +282,6 @@ def smoke_test(mode):
                     response = conn.getresponse()
                     assert response.status == 200 and match.encode() in response.read()
             if sys.platform in ("darwin", "win32"):
-                if sys.platform == "darwin" and mode == "college":
-                    choose_mode(check=True)
                 # The window check reads the New game page's heading and posts
                 # from it, so point it there; the game itself opens on /title,
                 # which the request loop above fetched.
