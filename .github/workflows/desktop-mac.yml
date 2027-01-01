@@ -4,6 +4,9 @@ on:
     # main too: every update to the game rebuilds and replaces the public
     # downloads, so they cannot fall behind the game.
     branches: [desktop-mac, main]
+  release:
+    # A numbered release gets the game built from it, attached to it.
+    types: [published]
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,6 +48,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -54,6 +58,12 @@ jobs:
           set -euo pipefail
           mv zips/Play-to-Clinch-Apple-Silicon/*.zip Play-to-Clinch-Mac-Apple-Silicon.zip
           mv zips/Play-to-Clinch-Intel/*.zip Play-to-Clinch-Mac-Intel.zip
+          # A release Ron publishes gets the build made from it and nothing
+          # else changes.
+          if [ "$GITHUB_EVENT_NAME" = release ]; then
+            gh release upload "$RELEASE_TAG" Play-to-Clinch-Mac-Apple-Silicon.zip Play-to-Clinch-Mac-Intel.zip --clobber
+            exit 0
+          fi
           cat > notes.md <<'NOTES'
           Under Assets, download the ZIP for your Mac:
 
@@ -68,8 +78,16 @@ jobs:
 
           Each mode saves separately on your Mac. Quit and reopen the game to switch modes. The first week of a new world can take a minute or two. No Python installation or game account is required.
           NOTES
-          echo "" >> notes.md
-          echo "Updated $(date -u +'%Y-%m-%d %H:%M UTC') from build ${GITHUB_SHA:0:7}." >> notes.md
+          # Say when this was built at the top of the notes and in the title.
+          # The page shows the day the entry was first made, which is not the
+          # day of the files in it.
+          {
+            echo "**Updated $(date -u +'%B %-d, %Y, %H:%M UTC').** Version $(date -u +'%Y.%-m.%-d'), build $GITHUB_RUN_NUMBER, from commit ${GITHUB_SHA:0:7}."
+            echo ""
+            cat notes.md
+          } > notes-dated.md
+          mv notes-dated.md notes.md
+          title="Play to Clinch for Mac — Beta, updated $(date -u +'%B %-d, %Y')"
           # Jobs enter this queue in build completion order, not push order.
           # Compare with the branch that started this run. It used to name
           # desktop-mac outright; that branch was merged away, so the lookup
@@ -81,7 +99,19 @@ jobs:
           fi
           if ! gh release view mac-beta-1 > /dev/null 2>&1; then
             gh release create mac-beta-1 --prerelease --notes-file notes.md \
-              --title 'Play to Clinch for Mac — Beta'
+              --title "$title"
           fi
           gh release upload mac-beta-1 Play-to-Clinch-Mac-Apple-Silicon.zip Play-to-Clinch-Mac-Intel.zip --clobber
-          gh release edit mac-beta-1 --notes-file notes.md --title 'Play to Clinch for Mac — Beta'
+          gh release edit mac-beta-1 --notes-file notes.md --title "$title"
+          # Point the tag at the commit this build came from.
+          gh api -X PATCH "repos/$GH_REPO/git/refs/tags/mac-beta-1" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+          # The release marked Latest gets these files if it has none yet, so
+          # the newest numbered release is never an entry with no game in it.
+          latest=$(gh release view --json tagName --jq .tagName 2> /dev/null || true)
+          if [ -n "$latest" ]; then
+            have=$(gh release view "$latest" --json assets --jq '[.assets[].name] | join(" ")')
+            case " $have " in
+              *" Play-to-Clinch-Mac-Apple-Silicon.zip "*) ;;
+              *) gh release upload "$latest" Play-to-Clinch-Mac-Apple-Silicon.zip Play-to-Clinch-Mac-Intel.zip ;;
+            esac
+          fi
