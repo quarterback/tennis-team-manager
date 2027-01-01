@@ -7,258 +7,154 @@
 
 :root {
   --fm-sidebar-w: 240px;
-  --fm-topbar-h: 58px;
+  --fm-topbar-h: 54px;
   --fm-app-bg: var(--surface-card);   /* one ground: panels stop reading as boxes */
 }
 
 /* App background sits a step below the white panels for depth. */
 body { background: var(--fm-app-bg); }
 
-/* ---------------------------------------------------------- Shell grid */
-/* Single column: top-bar nav is primary, the sidebar is an off-canvas drawer
-   (hamburger) at every width so content runs full-width — the SaaS layout. */
-.fm-shell {
-  display: grid;
-  grid-template-columns: 1fr;
-  min-height: 100vh;
-}
-
-/* Off-canvas toggle (CSS-only). */
-.fm-navtoggle { position: absolute; opacity: 0; pointer-events: none; }
-.fm-scrim { display: none; }
-
-/* ---------------------------------------------------------- Sidebar (drawer) */
-.fm-sidebar {
-  grid-column: 1; position: fixed; left: 0; top: 0; z-index: 60;
-  width: var(--fm-sidebar-w); height: 100vh; overflow-y: auto;
-  transform: translateX(-100%);
-  transition: transform var(--dur-base, 180ms) var(--ease-out, ease);
-  box-shadow: none;    /* only while open: closed, its shadow bled in at the left edge */
-  background: var(--surface-card);
-  border-right: 1px solid var(--border-subtle);
-  display: flex;
-  flex-direction: column;
-  padding: 14px 12px 24px;
-}
-.fm-navtoggle:checked ~ .fm-sidebar { transform: none; box-shadow: var(--shadow-lg); }
-.fm-navtoggle:checked ~ .fm-scrim {
-  display: block; position: fixed; inset: 0; z-index: 50;
-  background: rgba(15, 20, 25, 0.4);
-}
-
-.fm-brand {
-  display: flex; align-items: center; gap: 10px;
-  padding: 6px 8px 14px; margin-bottom: 8px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-.fm-brand-text { display: flex; flex-direction: column; line-height: 1.1; }
-/* The game's name is set in its wordmark face (PP Pangram Compressed, owner's
-   pick 2026-12). It is a narrow face, so it runs larger than body headings. */
-.fm-brand-title {
-  font-family: var(--font-wordmark); font-weight: 800; font-size: 28px;
-  letter-spacing: 0.01em; line-height: 1; color: var(--text-primary);
-}
-.fm-brand-sub {
-  font-size: 13px; font-weight: 600; letter-spacing: 0.04em;
-  text-transform: uppercase; color: var(--brand-strong); margin-top: 3px;
-}
-
-.fm-nav { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
-.fm-navgroup { display: flex; flex-direction: column; gap: 1px; }
-.fm-navgroup-label {
-  font-size: 13px; font-weight: 700; letter-spacing: 0.06em;
-  text-transform: uppercase; color: var(--text-kicker);
-  padding: 2px 10px 6px;
-}
-.fm-navitem {
-  display: flex; align-items: center; gap: 10px;
-  padding: 7px 10px; border-radius: 7px;
-  font-size: 16px; font-weight: 600; color: var(--text-secondary);
-  transition: background var(--dur-fast), color var(--dur-fast);
-}
-.fm-navitem:hover { background: var(--surface-subtle); color: var(--text-primary); }
-.fm-navitem.active {
-  background: var(--green-50); color: var(--brand-strong);
-  box-shadow: inset 2px 0 0 var(--brand);
-}
-.fm-navicon {
-  flex: none; width: 20px; text-align: center; font-size: 18px; line-height: 1;
-}
-.fm-navlabel { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-/* ---------------------------------------------------------- Main column */
+/* ---------------------------------------------------------- Shell */
+.fm-shell { display: grid; grid-template-columns: 1fr; min-height: 100vh; }
 .fm-main { grid-column: 1; min-width: 0; display: flex; flex-direction: column; }
+.fm-content { flex: 1; min-width: 0; }
+.fm-skip { position: absolute; left: -9999px; top: 0; z-index: 100; padding: 10px 14px;
+  background: var(--surface-card); color: var(--text-primary); font-weight: 700; }
+.fm-skip:focus { left: 8px; top: 8px; }
 
-/* ---------------------------------------------------------- Top bar: two rows */
-/* Row one (.fm-bar1) is the game: brand, universe, world clock, settings and THE
-   advance control. Row two (.fm-topnav) is navigation. As a single fixed-height
-   row the bar needed ~1836px laid out in full, so every laptop shed pieces until
-   the advance button was squeezed against or past the right edge (measured at
-   1440px). With navigation on its own row, row one fits in ~1100px with nothing
-   shed, and the advance button is never what gives way. */
-.fm-topbar {
-  position: sticky; top: 0; z-index: 20; flex: none;
-  display: flex; flex-direction: column;
-  background: var(--surface-card);
-  box-shadow: var(--shadow-sm);
+/* ---------------------------------------------------------- The menu bar
+   ONE ROW on every page (owner brief 2027-01, docs/information-architecture.md):
+   Back and Forward, the mark (title screen), the menus, then the game you are
+   in and THE button that plays the next step. The desktop window has no
+   address bar and no browser buttons, so this row is the whole way around.
+   It was two rows (game state over eight hover menus) and, before that, one
+   row that needed ~1836px; it fits the 1220px desktop window because the
+   menus are words only, the colour picker and "New game" moved into the Game
+   menu, and search moved into Tools. Width is bought in this order: the stage
+   name, then the date, then the menus fold behind the Menu button. The advance
+   button and Back never give way. */
+.fm-topbar { position: sticky; top: 0; z-index: 20; flex: none; }
+.fm-bar {
+  position: relative; min-height: var(--fm-topbar-h);
+  display: flex; align-items: center; gap: 10px; flex-wrap: nowrap;
+  padding: 0 14px;
 }
-.fm-bar1 {
-  height: var(--fm-topbar-h);
-  display: flex; align-items: center; gap: 0; flex-wrap: nowrap;
-  padding: 0 18px;
+.fm-hist { display: flex; gap: 4px; flex: none; }
+.fm-hist button, .fm-menubtn {
+  font: inherit; font-size: 15px; font-weight: 600; height: 36px; padding: 0 10px;
+  border-radius: 7px; border: 1px solid var(--on-mast-dim); background: transparent;
+  color: var(--on-mast); cursor: pointer; white-space: nowrap;
 }
-/* Nothing in row one may wrap and the right-hand controls may never be squeezed;
-   width is bought by SHEDDING the clock cells in the ladder below. */
-.fm-topbrand, .fm-tn-btn, .fm-gc-k, .fm-gc-v, .fm-advance { white-space: nowrap; }
-.fm-topbrand, .fm-uniform, .fm-gc, .fm-topbar-right, .fm-advance { flex: none; }
-.fm-topbrand {
-  font-family: var(--font-wordmark); font-weight: 800; font-size: 30px; line-height: 1;
-  letter-spacing: 0.01em; color: var(--text-primary); text-decoration: none;
-  padding-right: 16px; margin-right: 16px; border-right: 1px solid var(--border-subtle);
+.fm-hist button:hover:not(:disabled), .fm-menubtn:hover {
+  border-color: var(--on-mast); background: color-mix(in oklab, var(--on-mast) 16%, var(--surface-mast));
 }
-.fm-hamburger {
-  display: none; flex: none; cursor: pointer;
-  width: 40px; height: 40px; margin-right: 10px;
-  align-items: center; justify-content: center;
-  border: 1px solid var(--border-default); border-radius: 7px;
-  font-size: 19px; color: var(--text-secondary);
+.fm-hist button:disabled {
+  cursor: default; color: color-mix(in oklab, var(--on-mast-dim) 62%, var(--surface-mast));
+  border-color: color-mix(in oklab, var(--on-mast-dim) 38%, var(--surface-mast));
 }
+.fm-menubtn { display: none; flex: none; }
+.fm-mark { flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 7px; }
+.fm-mark img { display: block; }
+.fm-mark:hover { background: color-mix(in oklab, var(--on-mast) 16%, var(--surface-mast)); }
 
-/* Universe picker, labelled where it sits. */
-.fm-uniform { display: flex; align-items: center; gap: 8px; padding-right: 4px; }
-.fm-uni-label { font-size: 14px; font-weight: 700; color: var(--text-secondary); }
-
-/* Game-clock cells */
-.fm-gc { display: flex; align-items: center; gap: 9px; padding: 0 16px; }
-.fm-gc-sep { border-left: 1px solid var(--border-subtle); }
-.fm-gc-stack { display: flex; flex-direction: column; line-height: 1.15; }
-.fm-gc-k { font-size: 14px; font-weight: 600; color: var(--text-muted); }
-.fm-gc-v {
-  font-size: 18px; font-weight: 700; color: var(--text-primary);
-  display: flex; align-items: center; gap: 6px;
+.fm-menus { display: flex; align-items: center; gap: 0; flex: 0 1 auto; min-width: 0; }
+.fm-menu { position: relative; }
+.fm-menu > summary {
+  list-style: none; cursor: pointer; user-select: none; white-space: nowrap;
+  font-size: 16px; font-weight: 600; color: var(--on-mast-dim);
+  padding: 0 9px; height: 36px; display: flex; align-items: center; border-radius: 6px;
 }
-.fm-gc-rec {
-  font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 700;
-  color: var(--brand-strong); background: var(--green-50);
-  border-radius: var(--radius-pill); padding: 1px 8px;
+.fm-menu > summary::-webkit-details-marker { display: none; }
+.fm-menu > summary:hover, .fm-menu[open] > summary {
+  color: var(--on-mast); background: color-mix(in oklab, var(--on-mast) 16%, var(--surface-mast));
 }
-
-.fm-topbar-right {
-  margin-left: auto; display: flex; align-items: center; gap: 10px;
-  padding-left: 16px;
-}
-.fm-search { display: flex; }
-.fm-search input {
-  height: 40px; width: 190px; padding: 0 12px; border-radius: 7px;
-  font-size: 16px; color: var(--text-primary);
-  background: var(--surface-card); border: 1px solid var(--border-default);
-  transition: border-color var(--dur-fast), width var(--dur-base);
-}
-.fm-search input:focus { outline: none; border-color: var(--brand); width: 240px; }
-.fm-search input::placeholder { color: var(--text-muted); }
-.fm-advance {
-  height: 40px; padding: 0 16px; cursor: pointer; white-space: nowrap;
-  display: inline-flex; align-items: center; gap: 8px;
-  font-size: 16px; font-weight: 700; border-radius: 7px;
-  color: var(--brand-contrast); background: var(--brand);
-  border: 1px solid var(--brand);
-  transition: background var(--dur-fast);
-}
-.fm-advance:hover { background: var(--brand-strong); }
-.fm-advance:focus-visible, .fm-tn-btn:focus-visible, .fm-theme > summary:focus-visible {
-  outline: 2px solid var(--brand); outline-offset: 2px;
-}
-
-/* ---------------------------------------------------------- Row two: navigation */
-.fm-topnav {
-  display: flex; align-items: stretch; gap: 0; height: 44px;
-  padding: 0 10px; border-top: 1px solid var(--border-subtle);
-}
-.fm-tn-group { position: relative; display: flex; align-items: center; }
-.fm-tn-btn {
-  background: none; border: none; font: inherit; font-size: 16px; font-weight: 600;
-  color: var(--text-secondary); padding: 0 12px; height: 100%; cursor: pointer;
-  display: inline-flex; align-items: center; gap: 5px;
-}
-.fm-tn-caret { font-size: 12px; opacity: 0.7; }
-.fm-tn-group:hover .fm-tn-btn, .fm-tn-btn.active { color: var(--text-primary); }
-.fm-tn-btn.active { box-shadow: inset 0 -3px 0 var(--brand); }
-.fm-tn-menu {
-  position: absolute; top: calc(100% - 2px); left: 0; min-width: 220px;
+.fm-menu > summary.on { color: var(--on-mast); box-shadow: inset 0 -3px 0 var(--nav-accent); border-radius: 6px 6px 0 0; }
+/* The list that drops down sits on the page ground, like any menu. It scrolls
+   inside itself when the window is too short to show it whole: at the smallest
+   window (540px tall) a list that ran off the bottom had rows nobody could reach. */
+.fm-drop {
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 80; min-width: 232px;
+  max-height: calc(100vh - var(--fm-topbar-h) - 24px); overflow-y: auto;
+  padding: 6px; display: flex; flex-direction: column; gap: 1px;
   background: var(--surface-card); border: 1px solid var(--border-control);
   border-radius: 9px; box-shadow: var(--shadow-lg, 0 8px 30px rgba(0,0,0,0.16));
-  padding: 6px; display: none; flex-direction: column; gap: 1px; z-index: 80;
 }
-.fm-tn-group:hover .fm-tn-menu, .fm-tn-group:focus-within .fm-tn-menu { display: flex; }
-.fm-tn-item {
-  display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 6px;
-  font-size: 16px; font-weight: 600; color: var(--text-secondary); white-space: nowrap;
-  text-decoration: none;
+.fm-drop > a {
+  display: block; padding: 6px 10px; border-radius: 6px; white-space: nowrap;
+  font-size: 16px; font-weight: 600; color: var(--text-secondary); text-decoration: none;
 }
-.fm-tn-item:hover { background: var(--surface-subtle); color: var(--text-primary); }
-.fm-tn-item.active { color: var(--brand-strong); background: var(--green-50); }
-.fm-tn-ic { flex: none; width: 18px; text-align: center; }
+.fm-drop > a:hover, .fm-drop > a:focus-visible { background: var(--surface-subtle); color: var(--text-primary); }
+.fm-drop > a.active { color: var(--brand-strong); background: var(--green-50); }
+.fm-drop > hr { border: 0; border-top: 1px solid var(--border-control); margin: 5px 6px; }
 
-/* ---------------------------------------------------------- Content */
-.fm-content { flex: 1; min-width: 0; }
+/* The game you are in: division, date and stage, then the next step. */
+.fm-right { margin-left: auto; display: flex; align-items: center; gap: 10px; flex: none; }
+.fm-uniform { display: flex; align-items: center; flex: none; }
+/* The division picker is the system's own select, so it carries the system's
+   own marker and no drawn arrow. */
+.fm-uni {
+  height: 36px; padding: 0 6px 0 10px; border-radius: 7px; cursor: pointer;
+  font: inherit; font-size: 16px; font-weight: 600;
+  background-color: var(--surface-mast); color: var(--on-mast); border: 1px solid var(--on-mast-dim);
+}
+.fm-uni:focus-visible { outline: 2px solid var(--mast-rule); outline-offset: 2px; }
+.fm-gc { display: flex; flex-direction: column; justify-content: center; min-height: 36px; line-height: 1.15; text-decoration: none; flex: none; padding: 0 6px; border-radius: 6px; }
+.fm-gc:hover { background: color-mix(in oklab, var(--on-mast) 16%, var(--surface-mast)); }
+.fm-gc-k, .fm-gc-v, .fm-advance { white-space: nowrap; }
+.fm-gc-k { font-size: 14px; font-weight: 600; color: var(--on-mast-dim); }
+.fm-gc-v { font-size: 16px; font-weight: 700; color: var(--on-mast); }
+.fm-right form { margin: 0; display: flex; flex: none; }
+.fm-advance {
+  height: 38px; padding: 0 14px; cursor: pointer; white-space: nowrap; flex: none;
+  display: inline-flex; align-items: center; text-decoration: none;
+  font: inherit; font-size: 16px; font-weight: 700; border-radius: 7px;
+  color: var(--on-mast-action); background: var(--mast-action);
+  border: 1px solid var(--mast-action);
+  transition: background var(--dur-fast);
+}
+.fm-advance:hover { background: var(--on-mast); color: var(--ink); border-color: var(--on-mast); }
+.fm-advance:focus-visible, .fm-menu > summary:focus-visible, .fm-hist button:focus-visible,
+.fm-menubtn:focus-visible, .fm-mark:focus-visible, .fm-gc:focus-visible {
+  outline: 2px solid var(--mast-rule); outline-offset: 2px;
+}
 
-/* ---------------------------------------------------------- Responsive */
-/* Row one laid out in full: brand ~170 + universe ~210 + three clock cells ~430 +
-   search 190 + settings 52 + advance ~220 + padding ≈ 1300px. Each rung drops the
-   least load-bearing thing left; the advance button and its label are kept down
-   to phone width. */
-@media (max-width: 1380px) { .fm-gc-next { display: none; } }
-@media (max-width: 1240px) { .fm-search { display: none; } }
-@media (max-width: 1080px) { .fm-gc-year { display: none; } }
-/* Narrow screens: the nav row folds into the hamburger drawer. */
+/* ---------------------------------------------------------- Narrow windows */
+@media (max-width: 1290px) { .fm-gc-v { display: none; } .fm-gc-k { font-size: 15px; color: var(--on-mast); } }
+@media (max-width: 1100px) { .fm-gc { display: none; } }
+/* Under this width the menus fold behind the Menu button and open as one list. */
 @media (max-width: 1000px) {
-  .fm-topnav { display: none; }
-  .fm-hamburger { display: inline-flex; }
+  .fm-menubtn { display: inline-block; }
+  .fm-menus {
+    display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 80;
+    flex-direction: column; align-items: stretch;
+    max-height: calc(100vh - var(--fm-topbar-h) - 8px); overflow-y: auto; padding: 6px 10px 12px;
+    background: var(--surface-mast); box-shadow: var(--shadow-lg, 0 8px 30px rgba(0,0,0,0.16));
+  }
+  .fm-menus.open { display: flex; }
+  .fm-menu > summary { height: 44px; font-size: 17px; }
+  .fm-menu > summary.on { box-shadow: inset 3px 0 0 var(--nav-accent); border-radius: 6px; }
+  .fm-drop { position: static; max-height: none; box-shadow: none; margin: 2px 0 8px 12px; }
+  .fm-drop > a { padding: 10px; }
 }
-@media (max-width: 820px) { .fm-topbrand { display: none; } .fm-uni-label { display: none; } }
 @media (max-width: 620px) {
-  .fm-bar1 { padding: 0 10px; }
-  .fm-gc-sep { border-left: 0; }
-  .fm-gc { padding: 0 8px; }
-  .fm-uniform { display: none; }          /* pages carry their own division switch */
-  .fm-advance { padding: 0 12px; gap: 0; }
-  .fm-advance-label { display: none; }     /* icon-only CTA on phones */
+  .fm-bar { padding: 0 8px; gap: 6px; }
+  #hist-fwd, .fm-uniform { display: none; }     /* pages carry their own division switch */
+  .fm-hist button, .fm-menubtn, .fm-advance { height: 44px; }
 }
 
 /* ---- Colour-scheme picker ----
-   NAMED rows, not a strip of swatches: seven unlabelled 20px squares tell you
-   nothing about what you are choosing, and each of these palettes has a
-   character worth saying out loud. The row is the control; the swatch inside it
-   is decoration. */
-/* ‼️ THIS BAR IS `--surface-card`, NOT THE MASTHEAD. Ported from Apex, where the
-   picker sits on a dark mast, the summary was `color: var(--on-mast)` — white on
-   a white bar. The control was present, rendered, wired and completely
-   invisible, which is the worst way for a UI element to be wrong: nothing to see
-   and nothing to report. Read the surface a control actually sits on. */
-.fm-theme { position: relative; flex: none; }
+   It lives in the Game menu and opens in place. NAMED rows, not a strip of
+   swatches: unlabelled squares tell you nothing about what you are choosing,
+   and each palette has a character worth saying out loud. The row is the
+   control; the swatch inside it is decoration. */
 .fm-theme > summary {
-  list-style: none; cursor: pointer; display: inline-flex; align-items: center;
-  justify-content: center; gap: 7px; height: 40px; min-width: 44px; padding: 0 10px;
-  border: 1px solid var(--border-default); border-radius: 7px;
-  background: var(--surface-card); color: var(--text-secondary);
-  font-size: 15px; font-weight: 600; white-space: nowrap;
+  list-style: none; cursor: pointer; padding: 7px 10px; border-radius: 6px; white-space: nowrap;
+  font-size: 16px; font-weight: 600; color: var(--text-secondary);
 }
 .fm-theme > summary::-webkit-details-marker { display: none; }
-.fm-theme > summary:hover { border-color: var(--brand); color: var(--brand-strong); }
-.fm-theme[open] > summary { border-color: var(--brand); color: var(--brand-strong);
-  background: var(--surface-hover); }
-/* The swatch on the BUTTON shows the scheme you are currently in, so the control
-   says what it does without being opened. */
-.fm-theme > summary .cur {
-  width: 15px; height: 15px; border-radius: 4px; border: 1px solid var(--border-default);
-  background: linear-gradient(135deg, var(--brand) 0 50%, var(--accent-live, var(--brand-strong)) 0);
-}
-.fm-theme-menu {
-  position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: 288px;
-  background: var(--surface-card); border: 1px solid var(--border-default);
-  border-radius: 10px; box-shadow: 0 12px 30px rgba(0, 0, 0, .18);
-  max-height: calc(100vh - 80px); overflow-y: auto;
-}
+.fm-theme > summary:hover, .fm-theme[open] > summary { background: var(--surface-subtle); color: var(--text-primary); }
+.fm-theme-menu { width: 280px; }
 .fm-theme-head {
   padding: 9px 13px 7px; font-size: 12px; font-weight: 800;
   letter-spacing: var(--ls-eyebrow); text-transform: uppercase;
@@ -301,31 +197,9 @@ body { background: var(--fm-app-bg); }
 .fm-theme-sw.s-pitch      { background: linear-gradient(135deg, #eaf2ef 0 20%, #8f623d 0 40%, #00916e 0 60%, #ffbf00 0 80%, #0d090a 0); }
 
 /* ---------------------------------------------------------- The masthead
-   (owner, 2026-11: the default look). Both rows sit on the scheme's own mast
-   colour with its light type, and the scheme's mast rule runs under them, the
+   (owner, 2026-11: the default look). The bar sits on the scheme's own mast
+   colour with its light type, and the scheme's mast rule runs under it, the
    way the canvas header does. Every value is a scheme slot, so all ten
-   palettes get a dark bar in their own colours. It sits at the END of this
-   file so it outranks the base control rules above it. Inputs stay light so they read
-   as fields. The menus that drop below the bar stay on the page ground. */
+   palettes get a dark bar in their own colours. The lists that drop below the
+   bar stay on the page ground. */
 .fm-topbar { background: var(--surface-mast); box-shadow: inset 0 -5px 0 var(--mast-rule); padding-bottom: 5px; }
-.fm-topbrand { color: var(--on-mast); border-right-color: transparent; }
-.fm-uni-label, .fm-gc-k { color: var(--on-mast-dim); }
-.fm-gc-v { color: var(--on-mast); }
-.fm-gc-sep { border-left-color: transparent; }
-.fm-gc-rec { color: var(--on-mast); background: color-mix(in oklab, var(--on-mast) 16%, var(--surface-mast)); }
-.fm-hamburger { color: var(--on-mast); border-color: var(--on-mast-dim); }
-.fm-uniform .bl-select { background-color: var(--surface-mast); color: var(--on-mast); border-color: var(--on-mast-dim); }
-.fm-uniform .bl-select-wrap::after { color: var(--on-mast-dim); }
-.fm-search input { background: var(--on-mast); color: var(--ink); border-color: transparent; }
-.fm-search input::placeholder { color: color-mix(in oklab, var(--ink) 62%, var(--on-mast)); }
-.fm-search input:focus { border-color: var(--mast-rule); }
-.fm-theme > summary { background: transparent; color: var(--on-mast); border-color: var(--on-mast-dim); }
-.fm-theme > summary:hover, .fm-theme[open] > summary { color: var(--on-mast); border-color: var(--on-mast); background: color-mix(in oklab, var(--on-mast) 16%, var(--surface-mast)); }
-.fm-advance { background: var(--mast-action); color: var(--on-mast-action); border-color: var(--mast-action); }
-.fm-advance:hover { background: var(--on-mast); color: var(--ink); border-color: var(--on-mast); }
-.fm-advance:focus-visible, .fm-tn-btn:focus-visible, .fm-theme > summary:focus-visible { outline-color: var(--mast-rule); }
-.fm-topnav { border-top-color: transparent; }
-.fm-tn-btn { color: var(--on-mast-dim); }
-.fm-tn-group:hover .fm-tn-btn, .fm-tn-btn.active { color: var(--on-mast); }
-.fm-tn-btn.active { box-shadow: inset 0 -4px 0 var(--nav-accent); }
-

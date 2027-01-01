@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Play to Clinch — {{ heading }}{% endblock %}
+{% block content %}
+<div class="bl-container" style="max-width:640px;padding-top:32px">
+  <h1 style="font-size:28px;line-height:1.2;margin:0 0 8px">{{ heading }}</h1>
+  <p style="font-size:17px;color:var(--text-secondary);margin:0 0 20px">{{ body }}</p>
+  <p style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="bl-btn bl-btn-primary" type="button" onclick="history.back()">Back to the last page</button>
+    {% if config.DESKTOP_GAME == 'lab' %}<a class="bl-btn" href="{{ url_for('jhsaa_lab') }}">Seasons</a>
+    {% elif has_game %}<a class="bl-btn" href="{{ url_for('season_hub', u=u) }}">Season overview</a>
+    {% else %}<a class="bl-btn" href="{{ url_for('title') }}">Title screen</a>{% endif %}
+  </p>
+</div>
+{% endblock %}

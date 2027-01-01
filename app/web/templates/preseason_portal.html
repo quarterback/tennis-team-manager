@@ -199,7 +199,7 @@
       <span class="bl-cell-num"><span class="bl-stat power">{{ "%.1f"|format(t.str) }}</span></span>
       <a class="bl-conf" href="{{ url_for('teams', school=t.src_school) }}" style="display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;color:var(--text-muted)">
         {{ crest_box(t.src_school, t.from_abbr, t.from_color, 'xs') }} {{ t.src_school }} <span style="color:var(--text-faint)">{{ t.src_div }}</span></a>
-      <span style="color:var(--text-faint);text-align:center">→</span>
+      <span style="color:var(--text-muted);text-align:center">to</span>
       <span style="display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden">
         {{ crest_box(t.dest_school, t.to_abbr, t.to_color, 'xs') }}
         {% if t.is_riser and not pp.done %}

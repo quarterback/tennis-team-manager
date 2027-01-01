@@ -5033,6 +5033,31 @@ was a school marker, shipped "Baptist HS High School".
   word carrying no identity (Harrow Works beside Harrow). Re-run after any batch.
 - `flavor._HS_SUFFIX` (the no-list fallback) says "Day", never "Day School".
 
+## ⚠️ THE MENU BAR IS THE ONLY WAY AROUND (owner brief 2027-01, `server.NAV_GROUPS`)
+The game ships only as a desktop program: the window has no address bar and no
+browser buttons. The map is `docs/information-architecture.md`; the story is
+`docs/AAR-menu-bar-desktop-getting-around.md`. The model is the one the owner approved
+for Viperball (Tony La Russa Baseball's one bar of named menus, plus an always-present
+play button), with the rules of the owner's Scrumptious UI guide (`scrumptious-ui` on npm).
+- **One row, on every page**: Back, Forward, the court mark (title screen), the menus,
+  the division picker, the date, THE play button. Do not bring back a second row, the
+  hover-only menus or the drawer with its three-line button. **Words, not signs**: no
+  arrows, carets or chevrons anywhere in the bar.
+- **A screen with no parent record must be in a menu**, or nobody can reach it. Search
+  was a field the bar dropped at the 1220px desktop window; Polls, the portals, Job
+  offers and Plan schedule had no way in. `tests/test_menu_bar.py` pins them.
+- **‼️ `{% block title %}` HOLDS WORDS ONLY.** `base.html` prints it into `<title>` and
+  two social-card attributes. The fall portal's pro table was pasted into it, so the
+  table drew twice ABOVE the bar and pushed the bar and Commit 1,850px down: the
+  season could not be moved on. Nothing raised. Render a page after moving a block.
+- **The play button never points at the page you are on.** During a hold it opens the
+  review; on the fall portal page it commits. After a step you stay where you were
+  (`back=1`). **A page in a menu is open all year**: the fall portal is read-only
+  outside its week and `fall_portal_commit` refuses a late commit.
+- **An error is a screen too** (`error.html`, in the shell, with Back). Never `abort(404)`
+  for "this league has not been started": send the player to the page that starts it.
+- Check at **1220 by 752** (the window) and 800 by 540 (its minimum), not 1440.
+
 ## ⚠️ The title screen and the waiting pictures (`/title`, `static/photos/`)
 The desktop game opens on `/title` (picture, name, Continue / New game / Save a
 copy). The cold-start loader and base.html's loading overlay show the owner's
