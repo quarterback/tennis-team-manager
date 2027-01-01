@@ -149,3 +149,28 @@ Art section says so.
 The Mac build for that change passed its checks and then failed to upload
 (GitHub timed out receiving the file), so nothing was published. A build can
 only be started again by a new commit from here, which is what this note is.
+
+## Addendum: the Releases page hid that the downloads were current (2027-01-01)
+
+The owner published release 5.00 and asked whether the game files were up to
+date, because the Releases page did not show it. They were: both downloads
+had been built from the exact commit 5.00 points at. The page hid it three
+ways.
+
+- The two entries that hold the downloads were first made on December 30,
+  and the page shows that day however new the files inside are.
+- Both are marked as pre-releases, so neither is the one marked Latest.
+- The one marked Latest, 5.00, held no game files.
+
+Each build now writes its date, version and commit at the top of its entry's
+notes and in its title, and points the entry's tag at the commit it built.
+The release marked Latest gets the game files when it has none. A release
+published from now on gets the game built from it, attached to it
+(`on: release` in both build jobs).
+
+`tests/test_mac_publish.py` had been failing since the publish step stopped
+naming the `desktop-mac` branch: it still expected that name. It now covers
+the new steps as well. It was not run at the time because the owner had
+asked for no more test runs; a single test that reads the file being changed
+should still have been run.
+

@@ -49,7 +49,7 @@ jobs:
           set -euo pipefail
           # A release Ron publishes gets the build made from it and nothing
           # else changes.
-          if [ "$GITHUB_EVENT_NAME" = release ]; then
+          if [ "${GITHUB_EVENT_NAME:-}" = release ]; then
             gh release upload "$RELEASE_TAG" Play-to-Clinch-Windows-x64.zip --clobber
             exit 0
           fi
@@ -68,7 +68,7 @@ jobs:
           # The page shows the day the entry was first made, which is not the
           # day of the files in it.
           {
-            echo "**Updated $(date -u +'%B %-d, %Y, %H:%M UTC').** Version $(date -u +'%Y.%-m.%-d'), build $GITHUB_RUN_NUMBER, from commit ${GITHUB_SHA:0:7}."
+            echo "**Updated $(date -u +'%B %-d, %Y, %H:%M UTC').** Version $(date -u +'%Y.%-m.%-d'), build ${GITHUB_RUN_NUMBER:-0}, from commit ${GITHUB_SHA:0:7}."
             echo ""
             cat notes.md
           } > notes-dated.md
