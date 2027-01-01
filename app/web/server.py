@@ -232,116 +232,168 @@ JHSAA_ONLY_HTML = """<!doctype html><html lang=en><head><meta charset=utf-8>
  <code>save:</code> line printed at boot before looking for drift or corruption.</p>
 </div></body></html>"""
 
-# Grouped sidebar nav (Football-Manager style). Each item's href is resolved
-# per-request so the universe `u` carries through. "World" is the primary
-# season-to-season surface; the legacy per-universe season views sit under it.
+# THE MENU BAR (owner brief 2027-01, docs/information-architecture.md). The game
+# only ships as a desktop program, and its window has no address bar and no
+# browser buttons, so these menus plus Back and Forward are the ONLY way to
+# move. One row of named menus that drop down, the same on every page: the
+# model the owner approved for Viperball (Tony La Russa Baseball), not a
+# website bar. A page is only reachable if it is in a menu or linked from a
+# page that is, so every screen with no parent record sits here. "My team" is
+# resolved per request against the coached program and is left out when the
+# save has none. `{"sep": True}` draws a rule between groups of one menu.
+_SEP = {"sep": True}
+
+
+def _mi(id, label, endpoint, **args):
+    return {"id": id, "label": label, "endpoint": endpoint, "args": args}
+
+
 NAV_GROUPS = [
-    # "Your team" items are resolved per-request in _inject_chrome against the
-    # coached program: the school arg is injected and `u` is pinned to the
-    # program's own universe. The whole group is hidden in spectator mode.
-    ("Your team", [
-        {"id": "my_program","label": "Clubhouse",    "icon": "fa-solid fa-house", "endpoint": "my_program",      "args": {}},
-        {"id": "preseason", "label": "Preseason",     "icon": "fa-solid fa-gear", "endpoint": "preseason_view",   "args": {}},
-        {"id": "roster",    "label": "Roster",       "icon": "fa-solid fa-table-tennis-paddle-ball", "endpoint": "teams",           "args": {}},
-        {"id": "schedule",  "label": "Schedule",     "icon": "fa-solid fa-calendar-days", "endpoint": "season_schedule", "args": {}},
+    ("Game", [
+        _mi("title", "Title screen", "title"),
+        _mi("newgame", "New game", "onboarding"),
+        _mi("savecopy", "Save a copy", "export_db"),
+        _SEP,
+        _mi("world", "Divisions and settings", "world_view"),
+        _mi("guide", "Guide", "guide"),
+        _mi("methodology", "Methodology", "methodology"),
+        _mi("credits", "Credits", "credits"),
     ]),
-    ("World", [
-        {"id": "season",    "label": "Season",   "icon": "fa-solid fa-calendar", "endpoint": "season_hub",       "args": {}},
-        {"id": "world",     "label": "All divisions",    "icon": "fa-solid fa-earth-americas", "endpoint": "world_view",       "args": {}},
-        {"id": "dashboard", "label": "Dashboard",    "icon": "fa-solid fa-gauge-high", "endpoint": "dashboard",        "args": {}},
-        {"id": "data",      "label": "Data portal",  "icon": "fa-solid fa-chart-line", "endpoint": "data_portal",      "args": {}},
-        {"id": "rankings",  "label": "Rankings",     "icon": "fa-solid fa-ranking-star", "endpoint": "rankings",         "args": {}},
-        {"id": "results",   "label": "Results",      "icon": "fa-solid fa-clipboard-list", "endpoint": "results",          "args": {}},
-        {"id": "ita",       "label": "Preseason NIT", "icon": "fa-solid fa-snowflake", "endpoint": "season_ita",        "args": {}},
-        {"id": "ncaa",      "label": "NCAA bracket", "icon": "fa-solid fa-medal", "endpoint": "ncaa_bracket",     "args": {}},
-        {"id": "standings", "label": "Standings",    "icon": "fa-solid fa-table-list", "endpoint": "season_standings", "args": {}},
-        {"id": "injuries",  "label": "Injuries",     "icon": "fa-solid fa-bandage", "endpoint": "injuries_page",    "args": {}},
-        {"id": "awards",    "label": "Awards",       "icon": "fa-solid fa-award", "endpoint": "awards",           "args": {}},
-        {"id": "hof",       "label": "Hall of Fame", "icon": "fa-solid fa-building-columns", "endpoint": "hall_of_fame",     "args": {}},
-        {"id": "teams",     "label": "All teams",    "icon": "fa-solid fa-school", "endpoint": "teams",            "args": {}},
+    ("My team", [
+        _mi("my_program", "Clubhouse", "my_program"),
+        _mi("roster", "Roster", "teams"),
+        _mi("schedule", "Schedule", "season_schedule"),
+        _mi("my_schedule", "Plan schedule", "my_schedule"),
+        _mi("preseason", "Preseason", "preseason_view"),
+        _SEP,
+        _mi("intel_targets", "Transfer targets", "intel_my_targets"),
+        _mi("my_report", "Season report", "my_report"),
+        _mi("my_offers", "Job offers", "my_offers"),
     ]),
-    ("Management", [
-        {"id": "desk",      "label": "Desk",       "icon": "fa-solid fa-list-check", "endpoint": "desk",             "args": {}},
-        {"id": "rec_hub",   "label": "Recruiting", "icon": "fa-solid fa-binoculars", "endpoint": "recruiting_hub_page","args": {}},
-        {"id": "recruiting","label": "Recruiting board","icon": "fa-solid fa-graduation-cap","endpoint": "recruiting",       "args": {}},
-        {"id": "transfers", "label": "Transfer portal","icon": "fa-solid fa-right-left", "endpoint": "transfers",        "args": {}},
-        {"id": "portal_rk", "label": "Portal rankings","icon": "fa-solid fa-ranking-star", "endpoint": "portal_rankings_page","args": {}},
-        {"id": "wire",      "label": "The Wire",      "icon": "fa-solid fa-tower-broadcast", "endpoint": "wire_page",           "args": {}},
-        {"id": "signings",  "label": "Signing tracker","icon": "fa-solid fa-file-signature", "endpoint": "signing_tracker_page","args": {}},
-        {"id": "staff",     "label": "Staff search",  "icon": "fa-solid fa-user-tie", "endpoint": "staff_search_page","args": {}},
-        {"id": "rec_econ",  "label": "Scholarship economy","icon": "fa-solid fa-coins", "endpoint": "recruit_economy_page","args": {}},
+    ("Season", [
+        _mi("season", "Overview", "season_hub"),
+        _mi("dashboard", "Dashboard", "dashboard"),
+        _mi("results", "Results", "results"),
+        _mi("season_schedule", "Schedule", "season_schedule"),
+        _mi("standings", "Standings", "season_standings"),
+        _mi("rankings", "Rankings", "rankings"),
+        _mi("polls", "Polls", "polls_page"),
+        _mi("teams", "All teams", "teams"),
+        _mi("injuries", "Injuries", "injuries_page"),
+        _SEP,
+        _mi("ita", "Preseason NIT", "season_ita"),
+        _mi("ncaa", "NCAA bracket", "ncaa_bracket"),
+        _mi("projection", "Bracket projection", "projection"),
+        _mi("singles", "Singles championship", "singles_championship"),
+        _mi("doubles", "Doubles championship", "doubles_championship"),
+        _mi("worldcups", "World Cups", "world_cups"),
+        _SEP,
+        _mi("awards", "Awards", "awards"),
+        _mi("hof", "Hall of Fame", "hall_of_fame"),
+    ]),
+    ("Recruiting", [
+        _mi("desk", "Desk", "desk"),
+        _mi("rec_hub", "Recruiting hub", "recruiting_hub_page"),
+        _mi("recruiting", "Recruiting board", "recruiting"),
+        _mi("signings", "Signing tracker", "signing_tracker_page"),
+        _mi("rec_econ", "Scholarship economy", "recruit_economy_page"),
+        _mi("wire", "The Wire", "wire_page"),
+        _SEP,
+        _mi("transfers", "Transfer portal", "transfers"),
+        _mi("portal_rk", "Portal rankings", "portal_rankings_page"),
+        _mi("intel_search", "Portal search", "intel_portal_search"),
+        _mi("fall_portal", "Fall portal", "fall_portal"),
+        _mi("ps_portal", "Preseason portal", "preseason_portal"),
+        _SEP,
+        _mi("staff", "Staff search", "staff_search_page"),
     ]),
     # ‼️ JUNIOR TENNIS IS ITS OWN SECTION (owner rule 2026-08). The high-school
-    # association, the junior rankings, the junior tour and the program editor were
-    # scattered down the middle of Management, between the transfer portal and the
-    # staff search — four surfaces about players who have not signed anywhere yet,
-    # filed under managing a college roster. The editor in particular has now been
-    # moved three times for being unfindable; the nav is where the owner looks, and
-    # a thing is only findable in the nav if it sits under the heading it belongs to.
+    # association, the junior rankings and the junior tour are about players who
+    # have not signed anywhere yet; they were once scattered through managing a
+    # college roster and could not be found.
     ("Juniors", [
-        {"id": "jhsaa",     "label": "High school",   "icon": "fa-solid fa-school-flag", "endpoint": "jhsaa_front",      "args": {}},
-        {"id": "juniors",   "label": "Rankings","icon": "fa-solid fa-globe", "endpoint": "junior_rankings",  "args": {}},
-        {"id": "jrtour",    "label": "Tour",   "icon": "fa-solid fa-calendar-days", "endpoint": "junior_tour",      "args": {}},
-        {"id": "jh_transfers","label": "High school transfers","icon": "fa-solid fa-right-left", "endpoint": "jhsaa_transfers",  "args": {}},
-        {"id": "junior_setup","label": "Setup","icon": "fa-solid fa-gear", "endpoint": "junior_setup",     "args": {}},
+        _mi("jhsaa", "High school", "jhsaa_front"),
+        _mi("jh_transfers", "High school transfers", "jhsaa_transfers"),
+        _SEP,
+        _mi("juniors", "Junior rankings", "junior_rankings"),
+        _mi("jrtour", "Junior tour", "junior_tour"),
+        _mi("junior_setup", "Junior tour setup", "junior_setup"),
     ]),
-    ("Analytics Bureau", [
-        {"id": "intel",        "label": "Overview",        "icon": "fa-solid fa-satellite", "endpoint": "intel_hub",         "args": {}},
-        {"id": "intel_targets","label": "My transfer targets","icon": "fa-solid fa-crosshairs", "endpoint": "intel_my_targets",  "args": {}},
-        {"id": "intel_search", "label": "Portal search",    "icon": "fa-solid fa-magnifying-glass-location", "endpoint": "intel_portal_search", "args": {}},
-        {"id": "intel_teams",  "label": "Team scanner",     "icon": "fa-solid fa-table-cells", "endpoint": "intel_teams",       "args": {}},
-        {"id": "intel_arch",   "label": "Lineup Architect", "icon": "fa-solid fa-compass-drafting", "endpoint": "intel_architect",   "args": {}},
-        {"id": "intel_lineups","label": "Lineup Lab",       "icon": "fa-solid fa-flask", "endpoint": "intel_lineups",     "args": {}},
-        {"id": "intel_under",  "label": "Underplaced talent","icon": "fa-solid fa-satellite-dish", "endpoint": "intel_underplaced", "args": {}},
-        {"id": "intel_aid",    "label": "Playing time",    "icon": "fa-solid fa-clock", "endpoint": "intel_scholarships", "args": {}},
-    ]),
-    ("Simulate", [
-        {"id": "dual",      "label": "Dual match",   "icon": "fa-solid fa-table-tennis", "endpoint": "dual",             "args": {}},
-        {"id": "bracket",   "label": "Custom bracket", "icon": "fa-solid fa-sitemap", "endpoint": "bracket",        "args": {}},
-        {"id": "singles",   "label": "Singles championship","icon": "fa-solid fa-user", "endpoint": "singles_championship", "args": {}},
-        {"id": "doubles",   "label": "Doubles championship","icon": "fa-solid fa-user-group", "endpoint": "doubles_championship", "args": {}},
-        {"id": "projection","label": "Bracket projection","icon": "fa-solid fa-wand-magic-sparkles", "endpoint": "projection",   "args": {}},
-        {"id": "worldcups", "label": "World Cups",   "icon": "fa-solid fa-earth-americas", "endpoint": "world_cups",       "args": {}},
+    ("Analytics", [
+        _mi("intel", "Overview", "intel_hub"),
+        _mi("intel_teams", "Team scanner", "intel_teams"),
+        _mi("intel_arch", "Lineup Architect", "intel_architect"),
+        _mi("intel_lineups", "Lineup Lab", "intel_lineups"),
+        _mi("intel_under", "Underplaced talent", "intel_underplaced"),
+        _mi("intel_aid", "Playing time", "intel_scholarships"),
+        _mi("data", "Data portal", "data_portal"),
     ]),
     ("Pro tour", [
-        {"id": "gtt",       "label": "Overview",   "icon": "fa-solid fa-globe", "endpoint": "gtt_hub",          "args": {}},
-        {"id": "gtt_sched", "label": "Schedule",     "icon": "fa-solid fa-calendar-days", "endpoint": "gtt_schedule",     "args": {}},
-        {"id": "gtt_lead",  "label": "Leaders",      "icon": "fa-solid fa-ranking-star", "endpoint": "gtt_leaders",      "args": {}},
-        {"id": "gtt_draft", "label": "Draft",        "icon": "fa-solid fa-list-ol", "endpoint": "gtt_draft",        "args": {}},
-        {"id": "gtt_hall",  "label": "Hall of Fame", "icon": "fa-solid fa-building-columns", "endpoint": "gtt_hall",         "args": {}},
-        {"id": "gtt_alumni","label": "Alumni",       "icon": "fa-solid fa-address-book",     "endpoint": "gtt_alumni",       "args": {}},
+        _mi("gtt", "Overview", "gtt_hub"),
+        _mi("gtt_sched", "Schedule", "gtt_schedule"),
+        _mi("gtt_lead", "Leaders", "gtt_leaders"),
+        _mi("gtt_draft", "Draft", "gtt_draft"),
+        _mi("gtt_alumni", "Alumni", "gtt_alumni"),
+        _mi("gtt_hall", "Hall of Fame", "gtt_hall"),
     ]),
     ("Tools", [
-        {"id": "clinch",    "label": "Clinch Report", "icon": "fa-solid fa-newspaper", "endpoint": "clinch_home", "args": {}},
+        _mi("search", "Search", "search"),
+        _mi("editor", "Editor", "editor"),
+        _SEP,
+        _mi("dual", "Dual match", "dual"),
+        _mi("bracket", "Custom bracket", "bracket"),
+        _SEP,
+        _mi("clinch", "Clinch Report", "clinch_home"),
         # The report is a static site rendered ONCE; nothing else links back to
         # the build form after the first build, so it silently froze at that
         # season (owner, 2026-09). This is the way to it.
-        {"id": "clinch_manage", "label": "Rebuild report", "icon": "fa-solid fa-hammer", "endpoint": "clinch_manage", "args": {}},
-        {"id": "research_export", "label": "Export research data", "icon": "fa-solid fa-file-arrow-down", "endpoint": "research_export", "args": {}},
-        {"id": "guide",     "label": "Guide",        "icon": "fa-solid fa-book-open", "endpoint": "guide",           "args": {}},
-        {"id": "title",     "label": "Title screen", "icon": "fa-solid fa-house", "endpoint": "title",           "args": {}},
-        {"id": "credits",   "label": "Credits",      "icon": "fa-solid fa-award", "endpoint": "credits",         "args": {}},
-        {"id": "editor",    "label": "Editor",       "icon": "fa-solid fa-screwdriver-wrench", "endpoint": "editor",          "args": {}},
-        {"id": "methodology","label": "Methodology", "icon": "fa-solid fa-ruler-combined", "endpoint": "methodology",      "args": {}},
+        _mi("clinch_manage", "Rebuild report", "clinch_manage"),
+        _mi("research_export", "Export research data", "research_export"),
     ]),
 ]
 
-# The JHSAA Lab entry only exists in the nav of a process actually launched in
-# lab mode (`scripts/jhsaa_lab_server.sh`, env `JHSAA_LAB_MODE`) — never on a
-# real save. `os.environ` is read here at import time, before the app starts
-# serving, so this is fixed for the process's whole lifetime like `WORLD_DB`.
-if os.environ.get("JHSAA_LAB_MODE"):
-    for _grp_name, _items in NAV_GROUPS:
-        if _grp_name == "Tools":
-            _items.insert(0, {"id": "jhsaa_lab", "label": "JHSAA lab",
-                              "icon": "fa-solid fa-flask-vial", "endpoint": "jhsaa_lab", "args": {}})
-            break
+# The high school game (desktop "lab" mode) has its own two menus. Its season
+# pages carry the association's own section rail below the bar.
+LAB_NAV_GROUPS = [
+    ("High school", [
+        _mi("jhsaa_lab", "Seasons", "jhsaa_lab"),
+        _mi("jhsaa", "Results", "jhsaa_front"),
+        _mi("jh_schools", "Schools", "jhsaa_schools"),
+        _mi("jh_players", "Players", "jhsaa_players"),
+    ]),
+    ("Tools", [
+        _mi("guide", "Guide", "guide"),
+        _mi("clinch", "Clinch Report", "clinch_home"),
+        _mi("clinch_manage", "Rebuild report", "clinch_manage"),
+        _mi("research_export", "Export results", "research_export"),
+    ]),
+]
 
+# Before a game exists there is nothing for the other menus to open.
+NO_GAME_NAV_GROUPS = [
+    ("Game", [
+        _mi("title", "Title screen", "title"),
+        _mi("newgame", "New game", "onboarding"),
+        _mi("guide", "Guide", "guide"),
+        _mi("credits", "Credits", "credits"),
+    ]),
+]
 
 def _active_nav(req) -> str:
     p = req.path
     if p == "/":                          return "dashboard"
+    if p.startswith("/title"):            return "title"
+    if p.startswith("/credits"):          return "credits"
+    if p.startswith("/start"):            return "newgame"
+    if p.startswith("/my-program/offers"):   return "my_offers"
+    if p.startswith("/my-program/report"):   return "my_report"
+    if p.startswith("/my-program/schedule"): return "my_schedule"
     if p.startswith("/my-program"):       return "my_program"
+    if p.startswith("/preseason-portal"): return "ps_portal"
+    if p.startswith("/fall-portal"):      return "fall_portal"
+    if p.startswith("/polls"):            return "polls"
+    if p.startswith("/world-cups"):       return "worldcups"
+    if p.startswith("/search"):           return "search"
     if p.startswith("/preseason"):        return "preseason"
     if p.startswith("/world"):            return "world"
     if p.startswith("/data"):             return "data"
@@ -355,7 +407,11 @@ def _active_nav(req) -> str:
     if p.startswith("/awards"):           return "awards"
     if p.startswith("/hall-of-fame"):     return "hof"
     if p.startswith("/season/standings"): return "standings"
-    if p.startswith("/season/schedule"):  return "schedule"
+    if p.startswith("/season/schedule"):
+        # The coached team's schedule is a My team page; any other is the season's.
+        from app import worldconfig
+        prog = worldconfig.user_program()
+        return "schedule" if prog and req.args.get("school") == prog["school"] else "season_schedule"
     if p.startswith("/season/ita"):       return "ita"
     if p.startswith("/season"):           return "season"
     if p.startswith("/dual"):             return "dual"
@@ -368,6 +424,9 @@ def _active_nav(req) -> str:
     # section, since they're prefix matches on /jhsaa and would otherwise light
     # the High School entry instead of their own nav item.
     if p.startswith("/jhsaa/transfers"):  return "jh_transfers"
+    if os.environ.get("JHSAA_LAB_MODE"):
+        if p.startswith("/jhsaa/school"):  return "jh_schools"
+        if p.startswith("/jhsaa/player"):  return "jh_players"
     if p == "/desk":                      return "desk"
     if p.startswith("/jhsaa-lab"):        return "jhsaa_lab"
     if p.startswith("/jhsaa"):            return "jhsaa"
@@ -781,27 +840,64 @@ def create_app(boot_warm: bool = True) -> Flask:
         world game-context top bar."""
         from app import worldconfig
         division, gender, label, u = _universe(request)
-        prog = worldconfig.user_program()
+        lab = bool(os.environ.get("JHSAA_LAB_MODE"))
+        try:
+            has_game = lab or wd.exists()
+        except Exception:
+            has_game = False
+        prog = worldconfig.user_program() if has_game and not lab else None
+        active = _active_nav(request)
+        source = LAB_NAV_GROUPS if lab else (NAV_GROUPS if has_game else NO_GAME_NAV_GROUPS)
+        pu = f"{prog['division']}-{prog['gender']}" if prog else u   # the coached universe
         groups = []
-        for glabel, items in NAV_GROUPS:
-            if glabel == "Your team":
-                if not prog:
-                    continue                       # spectator mode: hide the group
-                pu = f"{prog['division']}-{prog['gender']}"   # pin to the coached universe
-                built = []
-                for it in items:
-                    a = dict(it["args"])
-                    if it["id"] in ("roster", "schedule"):
-                        a["school"] = prog["school"]
-                    built.append({**it, "href": url_for(it["endpoint"], u=pu, **a)})
-                groups.append((glabel, built))
-            else:
-                groups.append((glabel, [{**it, "href": url_for(it["endpoint"], u=u, **it["args"])}
-                                        for it in items]))
+        for glabel, items in source:
+            mine = glabel == "My team"
+            if mine and not prog:
+                continue                           # no coached team: leave the menu out
+            built = []
+            for it in items:
+                if it.get("sep"):
+                    built.append(it)
+                    continue
+                a = dict(it["args"])
+                if mine and it["id"] in ("roster", "schedule"):
+                    a["school"] = prog["school"]
+                # Pages that read no universe take no `u` (the title screen and
+                # the download would only carry a stray query string).
+                if it["endpoint"] not in ("title", "credits", "export_db", "onboarding"):
+                    a["u"] = pu if mine else u
+                built.append({**it, "href": url_for(it["endpoint"], **a)})
+            groups.append((glabel, built))
+        # A page can sit in two menus (a team page is "All teams", and "Roster"
+        # when it is the coached team); mark the first menu that holds it.
+        menu_on = next((g for g, its in groups if any(i.get("id") == active for i in its)), None)
         return {"universes": UNIVERSES, "u": u, "uni_label": label,
                 "my_team": prog["school"] if prog else None,
-                "nav_groups": groups, "active_nav": _active_nav(request),
+                "nav_groups": groups, "active_nav": active, "menu_on": menu_on,
+                "has_game": has_game,
                 "schemes": SCHEMES, "game": _game_context()}
+
+    # ‼️ AN ERROR PAGE IS A SCREEN TOO. The desktop window has no address bar and
+    # no browser buttons, so Flask's bare "Not Found" was a dead end: the only way
+    # out was to quit the game. Errors render inside the shell, with the menus
+    # and Back. If the shell itself cannot be built, a plain page still links home.
+    def _error_page(code, heading, body):
+        try:
+            return render_template("error.html", active="", code=code,
+                                   heading=heading, body=body), code
+        except Exception:
+            return (f"<!doctype html><title>Play to Clinch</title><h1>{heading}</h1>"
+                    f"<p>{body}</p><p><a href='/title'>Title screen</a></p>"), code
+
+    @app.errorhandler(404)
+    def _not_found(_e):
+        return _error_page(404, "This page is not in the game",
+                           "It may belong to a season, team or player that no longer exists.")
+
+    @app.errorhandler(500)
+    def _server_error(_e):
+        return _error_page(500, "This page could not be opened",
+                           "Nothing was changed. Go back and try again; the launch log has the detail.")
 
     @app.before_request
     def _prime_world():
@@ -1441,8 +1537,14 @@ def create_app(boot_warm: bool = True) -> Flask:
     def fall_portal_commit():
         # Commit resolves the whole kept slate (sim picks + your edits/adds) and
         # applies it — relocations, two-stint history, cascade and all.
+        # Only while the season is HELD on the portal. The page is in the
+        # Recruiting menu all year (read-only outside its week), and a commit in
+        # mid-season would stamp a second "fall" move onto a season already played.
+        w = wd.load_world()
+        if not (w and wd._all_in_fall_portal(DEFAULT_SEED, w)):
+            return redirect(url_for("fall_portal"))
         wd.commit_fall_portal()
-        return redirect(url_for("world_view"))
+        return redirect(url_for("season_hub"))
 
     @app.route("/preseason-portal")
     def preseason_portal():
@@ -2175,7 +2277,7 @@ def create_app(boot_warm: bool = True) -> Flask:
     def gtt_schedule():
         league, _ = _current_league()
         if not league:
-            abort(404)
+            return redirect(url_for("gtt_hub"))    # no league yet: the overview starts one
         return render_template("gtt_schedule.html", active="GTT Schedule", league=league,
                                sched=gs.season_schedule(league["id"]))
 
@@ -2183,7 +2285,7 @@ def create_app(boot_warm: bool = True) -> Flask:
     def gtt_leaders():
         league, _ = _current_league()
         if not league:
-            abort(404)
+            return redirect(url_for("gtt_hub"))    # no league yet: the overview starts one
         return render_template("gtt_leaders.html", active="GTT Leaders", league=league,
                                leaders=gs.league_leaders(league["id"]))
 
@@ -2191,7 +2293,7 @@ def create_app(boot_warm: bool = True) -> Flask:
     def gtt_draft():
         league, _ = _current_league()
         if not league:
-            abort(404)
+            return redirect(url_for("gtt_hub"))    # no league yet: the overview starts one
         board = gs.draft_board(league["id"])
         return render_template("gtt_draft.html", active="GTT", league=league, board=board)
 
@@ -2208,7 +2310,7 @@ def create_app(boot_warm: bool = True) -> Flask:
     def gtt_dual(dual_id):
         league, _ = _current_league()
         if not league:
-            abort(404)
+            return redirect(url_for("gtt_hub"))    # no league yet: the overview starts one
         detail = gs.dual_detail(league["id"], dual_id)
         if not detail:
             abort(404)
@@ -2225,7 +2327,7 @@ def create_app(boot_warm: bool = True) -> Flask:
     def gtt_franchise(fid):
         league, _ = _current_league()
         if not league:
-            abort(404)
+            return redirect(url_for("gtt_hub"))    # no league yet: the overview starts one
         lid = league["id"]
         fr = next((f for f in gs.franchises(lid) if f["id"] == fid), None)
         if not fr:
@@ -2279,7 +2381,7 @@ def create_app(boot_warm: bool = True) -> Flask:
     def gtt_player(pid):
         league, _ = _current_league()
         if not league:
-            abort(404)
+            return redirect(url_for("gtt_hub"))    # no league yet: the overview starts one
         detail = gs.player_detail(league["id"], pid)
         if not detail:
             abort(404)
@@ -2866,7 +2968,9 @@ def create_app(boot_warm: bool = True) -> Flask:
                                 salt=wd.active_salt())
             except Exception:
                 hs = []
-        return render_template("recruit.html", active="Recruiting", p=p, view=view, hs=hs,
+        # The junior match record is its own view, fifty matches a page.
+        mp = paginate(getattr(p, "junior_matches", None) or [], request.args.get("page", 1))
+        return render_template("recruit.html", active="Recruiting", p=p, view=view, hs=hs, mp=mp,
                                gender=gender, grad_year=grad_year, u=u, uni_label=label)
 
     # ---- JHSAA: state → classification → district → school → player -----------
@@ -2944,7 +3048,11 @@ def create_app(boot_warm: bool = True) -> Flask:
                 # `page` is a position in a list the change is about to re-make, and
                 # `gender` is those directories' OWN gender filter — kept, it would
                 # silently outrank the gender the reader just picked up here.
-                if not (k == "page" or (k == "gender" and "g" in change))}
+                if not (k == "page" or (k == "gender" and "g" in change)
+                        # The program directory's class grouping shows the class the
+                        # rail names, so a class picked there replaces "all".
+                        or (k == "sec" and "group" in change
+                            and request.args.get("mode") == "class"))}
         for k in _JH_PATH_ARGS.get(ep, ()):
             v = (request.view_args or {}).get(k)
             if v is not None:
@@ -4397,7 +4505,26 @@ def create_app(boot_warm: bool = True) -> Flask:
         sy = wd.jhsaa_season_year(w)
         jc.ensure_seated(w["id"], sy, wd.active_salt(DEFAULT_SEED))
         rows = jc.directory(w["id"], g)
-        return render_template("jhsaa_coaches.html", active="High School", rows=rows,
+        # One page of the directory at a time (owner brief 2027-01): the whole
+        # association was one 875-row table, 50,000px tall in the desktop
+        # window. Search, tier and class narrow it HERE, so a search still
+        # reaches every program, and each view has its own address for Back.
+        total = len(rows)
+        q = (request.args.get("q", "") or "").strip().lower()
+        tier = request.args.get("tier", "")
+        cls = request.args.get("cls", "")
+        if q:
+            terms = q.split()
+            rows = [r for r in rows
+                    if all(t in f"{r['school']} {r['head'].name}".lower() for t in terms)]
+        if tier:
+            rows = [r for r in rows if r["head"].tier == tier]
+        if cls:
+            rows = [r for r in rows if r["group"] == cls]
+        pg = paginate(rows, request.args.get("page", 1))
+        return render_template("jhsaa_coaches.html", active="High School", rows=pg.items,
+                               p=pg, total=total, q=request.args.get("q", "") or "",
+                               tier=tier, cls=cls,
                                view=jhsaa_scope_view(DEFAULT_SEED, g, group, year),
                                gender=gender, u=u, uni_label=label,
                                tiers=[b[0] for b in jc.BANDS],

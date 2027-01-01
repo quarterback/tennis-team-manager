@@ -53,8 +53,10 @@
       <li><a href="#glossary">24. Glossary</a></li>
       <li><a href="#appendix-a">Appendix A: Design invariants</a></li>
       <li><a href="#appendix-b">Appendix B: Engineering changelog index</a></li>
+      <li><a href="#whole-guide">The whole guide on one page</a></li>
     </ul>
   </div>
+  <span id="whole-guide"></span>
 
   <div class="bl-part"><div class="bl-part-eyebrow">Part I</div><div class="bl-part-title">Getting started</div></div>
 
@@ -84,7 +86,7 @@
       geography you tuned once never has to be retyped. (<em>Save to this world</em> keeps a named copy inside
       the current save only — the downloaded file is the one that outlives it.)</li>
     <li><strong>A program to coach, or spectator mode</strong> — pick a school to control its lineup, recruiting
-      priorities, and job decisions ("Your Team" appears in the sidebar), or leave it blank to watch the whole
+      priorities, and job decisions (a <strong>My team</strong> menu appears in the bar), or leave it blank to watch the whole
       world with no team of your own.</li>
     <li><strong>A world seed</strong> — optional. Blank gives a fresh random world every time; a typed seed gives
       a reproducible universe (same rosters, same recruits, same everything except injuries).</li>
@@ -92,9 +94,22 @@
   <p>Starting a new league always replaces the previous save — there is exactly one world per save file
     (see <a href="#appendix-a">Appendix A</a>).</p>
 
+  <h3 id="getting-around">Getting around</h3>
+  <p>One bar runs across the top of every page. <strong>Back</strong> and <strong>Forward</strong> return you
+    to the pages you came from (Alt+Left and Alt+Right, or Command+[ and Command+] on a Mac). The court mark
+    opens the title screen. The menus drop down: <strong>Game</strong> (title screen, new game, save a copy,
+    divisions and settings, color scheme, this guide), <strong>My team</strong> (when you coach one),
+    <strong>Season</strong> (results, standings, rankings, brackets, awards), <strong>Recruiting</strong>
+    (recruits, the portals, coaches), <strong>Juniors</strong>, <strong>Analytics</strong>,
+    <strong>Pro tour</strong> and <strong>Tools</strong> (search, the editor, exports). The picker beside
+    them chooses which division the pages show, and the button at the right end plays the next step. When the
+    season stops for a review, such as the fall portal, that button opens the review, and on the review page
+    it finishes it.</p>
+
   <h2 id="world-clock">3. The world clock</h2>
   <p>Every active division × gender universe advances <strong>together</strong>, on <strong>one clock</strong>,
-    behind <strong>one button</strong> — the "Advance week" control in the top bar. This is deliberate: if D1
+    behind <strong>one button</strong> at the right end of the menu bar. It names the next step
+    ("Advance week", "Run conference tournaments", "Review fall portal"). This is deliberate: if D1
     men's and D1 women's could advance independently, they'd drift to different weeks with different conference
     races and nobody would notice until the numbers stopped lining up. There is exactly one advance surface in
     the whole app.</p>
@@ -331,7 +346,7 @@
 
   <h2 id="rankings">14. Rankings: the Power Index (TOSS)</h2>
   <p>Every team is rated by the <strong>Power Index</strong>, a composite of three weighted components — full
-    formula and methodology at <a href="{{ url_for('methodology') }}">Methodology</a> in the nav, summarized here:</p>
+    formula and methodology at <a href="{{ url_for('methodology') }}">Methodology</a> in the Game menu, summarized here:</p>
   <div class="bl-formula">Power Index = (APR × 40%) + (FQI × 40%) + (oGS × 20%)</div>
   <p><strong>APR</strong> (Adjusted Power Rating) is an RPI-style blend of a team's own win% and its opponents'
     (and their opponents') win%. <strong>FQI</strong> (Flight Quality Index) measures how well a team performs at
@@ -635,4 +650,66 @@
   {% endfor %}
 
 </div>
+
+{# ‼️ ONE CHAPTER AT A TIME (owner brief 2027-01). The guide is 26 chapters and
+   was one 20,000px page, in a window with no find-on-page. The contents list
+   stays at the top and the chapter you pick shows under it. A chapter is
+   chosen by the page's own #address, so every existing link into the guide
+   still lands on its heading, and Back returns to the chapter you left.
+   Without the script the whole guide shows, as before. #}
+<style>
+  .bl-prose h2, .bl-prose h3 { scroll-margin-top: 72px; }
+  .bl-toc a[aria-current="true"] { color: var(--text-primary); text-decoration: underline; }
+  .bl-chapnav { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 36px; }
+</style>
+<script>
+(function () {
+  var prose = document.querySelector('.bl-prose'); if (!prose) return;
+  var chapters = [], cur = null, part = null;
+  [].slice.call(prose.children).forEach(function (el) {
+    if (el.classList.contains('bl-part')) { part = el; cur = null; return; }
+    if (el.tagName === 'H2') {
+      cur = { id: el.id, title: el.textContent.trim(), nodes: [] };
+      if (part) { cur.nodes.push(part); part = null; }
+      chapters.push(cur);
+    }
+    if (cur) cur.nodes.push(el);
+  });
+  if (!chapters.length) return;
+  var nav = document.createElement('div'); nav.className = 'bl-chapnav'; prose.appendChild(nav);
+  var links = [].slice.call(prose.querySelectorAll('.bl-toc a'));
+  function chapterOf(id) {
+    var el = id && document.getElementById(id); if (!el) return -1;
+    for (var i = 0; i < chapters.length; i++)
+      for (var k = 0; k < chapters[i].nodes.length; k++)
+        if (chapters[i].nodes[k] === el || chapters[i].nodes[k].contains(el)) return i;
+    return -1;
+  }
+  function show(i, target) {
+    var whole = i === 'all';
+    chapters.forEach(function (c, n) { c.nodes.forEach(function (el) { el.hidden = !whole && n !== i; }); });
+    links.forEach(function (a) {
+      var on = whole ? a.hash === '#whole-guide' : a.hash === '#' + chapters[i].id;
+      if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    });
+    nav.innerHTML = '';
+    if (!whole) [[i - 1, 'Previous chapter: '], [i + 1, 'Next chapter: ']].forEach(function (p) {
+      var c = chapters[p[0]]; if (!c) return;
+      var a = document.createElement('a'); a.className = 'bl-btn'; a.href = '#' + c.id;
+      a.textContent = p[1] + c.title; nav.appendChild(a);
+    });
+    if (target) target.scrollIntoView();
+  }
+  function route(first) {
+    var id = decodeURIComponent((location.hash || '').slice(1));
+    if (id === 'whole-guide') return show('all');
+    var i = chapterOf(id);
+    // No address, or one outside every chapter: open the first, at the top.
+    if (i < 0) return show(0, null);
+    show(i, document.getElementById(id));
+  }
+  window.addEventListener('hashchange', function () { route(false); });
+  route(true);
+})();
+</script>
 {% endblock %}

@@ -31,9 +31,9 @@
   {% if p.total > p.per_page %}
   <div class="bl-pager-controls">
     {% if p.has_prev %}
-      <a class="bl-pager-btn" href="{{ _purl(p.prev) | trim }}" rel="prev">‹ Prev</a>
+      <a class="bl-pager-btn" href="{{ _purl(p.prev) | trim }}" rel="prev">Previous</a>
     {% else %}
-      <span class="bl-pager-btn disabled" aria-disabled="true">‹ Prev</span>
+      <span class="bl-pager-btn disabled" aria-disabled="true">Previous</span>
     {% endif %}
 
     {% for n in p.window() %}
@@ -47,9 +47,9 @@
     {% endfor %}
 
     {% if p.has_next %}
-      <a class="bl-pager-btn" href="{{ _purl(p.next) | trim }}" rel="next">Next ›</a>
+      <a class="bl-pager-btn" href="{{ _purl(p.next) | trim }}" rel="next">Next</a>
     {% else %}
-      <span class="bl-pager-btn disabled" aria-disabled="true">Next ›</span>
+      <span class="bl-pager-btn disabled" aria-disabled="true">Next</span>
     {% endif %}
   </div>
   {% endif %}

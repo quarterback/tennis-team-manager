@@ -140,8 +140,8 @@ def test_export_zip_contains_manifest(monkeypatch):
 
 def test_export_is_discoverable_in_tools_menu():
     tools = dict(NAV_GROUPS)["Tools"]
-    item = next(item for item in tools if item["id"] == "research_export")
-    assert item["label"] == "Export Research Data"
+    item = next(item for item in tools if item.get("id") == "research_export")
+    assert item["label"] == "Export research data"
     assert item["endpoint"] == "research_export"
 
 

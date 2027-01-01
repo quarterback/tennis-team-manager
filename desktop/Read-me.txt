@@ -7,6 +7,10 @@ Choose College tennis to coach a team or follow a league. Choose High school
 tennis to run seasons in Jefferson. Quit and reopen to change modes.
 Creating a league or playing the first week can take several minutes.
 
+The bar at the top of every page has Back and Forward, the menus, and the
+button that plays the next step. Alt+Left and Alt+Right also go back and
+forward.
+
 The game saves automatically on this PC. Wait for the simulation to finish
 before quitting. Starting over replaces the current game in that mode.
 To share the game, send the original ZIP. It contains no player saves.

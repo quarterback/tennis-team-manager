@@ -50,201 +50,119 @@
    pass, 2026-12; static/js/game_ui.js). Deferred, and every page works without it. #}
 <script src="{{ url_for('static', filename='js/game_ui.js') }}" defer></script>
 {% block head_extra %}{% endblock %}
-{% if config.DESKTOP_GAME %}
-<script>
-document.addEventListener('keydown', function(e) {
-  if (e.metaKey && !e.shiftKey && (e.key === '[' || e.key === ']')) {
-    e.preventDefault();
-    history.go(e.key === '[' ? -1 : 1);
-  }
-});
-window.addEventListener('pageshow', function(e) {
-  if (e.persisted) document.getElementById('loading-overlay').hidden = true;
-});
-</script>
-{% endif %}
 </head>
 <body>
+  {# THE MENU BAR (docs/information-architecture.md). The game ships only as a
+     desktop program: its window has no address bar and no browser buttons, so
+     this one row is the whole way around, on every page. Back and Forward,
+     the mark (title screen), a few named menus that drop down, then the game
+     you are in (division, date, stage) and THE button that plays the next
+     step. Words, not signs: no arrows and no three-line menu mark. The menus
+     come from server.NAV_GROUPS. #}
   {% set high_school = config.DESKTOP_GAME == 'lab' %}
-  {% if high_school %}
-    {% set nav_groups = [
-      ('High school', [
-        dict(id='jhsaa_lab', label='Seasons', icon='fa-solid fa-calendar', href=url_for('jhsaa_lab')),
-        dict(id='jhsaa', label='Results', icon='fa-solid fa-table', href=url_for('jhsaa_front')),
-        dict(id='schools', label='Schools', icon='fa-solid fa-school', href=url_for('jhsaa_schools')),
-        dict(id='players', label='Players', icon='fa-solid fa-users', href=url_for('jhsaa_players'))]),
-      ('Tools', [
-        dict(id='guide', label='Guide', icon='fa-solid fa-book', href=url_for('guide')),
-        dict(id='clinch', label='Clinch Report', icon='fa-solid fa-newspaper', href=url_for('clinch_home')),
-        dict(id='clinch_manage', label='Rebuild report', icon='fa-solid fa-hammer', href=url_for('clinch_manage')),
-        dict(id='research_export', label='Export results', icon='fa-solid fa-file-arrow-down', href=url_for('research_export'))])
-    ] %}
-  {% elif config.DESKTOP_GAME and not game and request.endpoint == 'onboarding' %}
-    {% set nav_groups = [] %}
-  {% endif %}
+  {% set home = url_for('jhsaa_lab') if high_school else url_for('title') %}
+  <a class="fm-skip" href="#main">Skip to the page</a>
   <div class="fm-shell">
-    <input type="checkbox" id="fm-navtoggle" class="fm-navtoggle" hidden>
-    <label for="fm-navtoggle" class="fm-scrim" aria-hidden="true"></label>
-
-    <!-- ============ Left sidebar: grouped navigation ============ -->
-    <aside class="fm-sidebar">
-      <a class="fm-brand" href="{{ url_for('jhsaa_lab') if high_school else url_for('world_view', u=u) }}">
-        <img src="{{ url_for('static', filename='assets/logo-mark.svg') }}" width="28" height="28" alt="">
-        <span class="fm-brand-text">
-          <span class="fm-brand-title">Play to Clinch</span>
-          <span class="fm-brand-sub">Tennis Manager</span>
-        </span>
-      </a>
-
-      <nav class="fm-nav">
-        {% for glabel, items in nav_groups %}
-        <div class="fm-navgroup">
-          <div class="fm-navgroup-label">{{ glabel }}</div>
-          {% for it in items %}
-          <a class="fm-navitem{% if it.id == active_nav %} active{% endif %}" href="{{ it.href }}">
-            <span class="fm-navicon"><i class="{{ it.icon }}" aria-hidden="true"></i></span>
-            <span class="fm-navlabel">{{ it.label }}</span>
-          </a>
-          {% endfor %}
-        </div>
-        {% endfor %}
-      </nav>
-    </aside>
-
-    <!-- ============ Main column: top bar + content ============ -->
     <div class="fm-main">
-      {# TWO ROWS. Row one is the game: brand, universe, the world clock and THE
-         advance control. Row two is navigation. As one fixed-height row the bar
-         needed ~1836px laid out in full, so every laptop shed pieces until the
-         advance button — the one control that moves the game — was pushed against
-         or past the right edge (measured at 1440px on a fresh save). Navigation
-         now has its own row and can never take that width again. #}
       <header class="fm-topbar">
-        <div class="fm-bar1">
-        <label for="fm-navtoggle" class="fm-hamburger" aria-label="Toggle navigation"><i class="fa-solid fa-bars" aria-hidden="true"></i></label>
-        <a class="fm-topbrand" href="{{ url_for('jhsaa_lab') if high_school else url_for('world_view', u=u) }}">Play to Clinch</a>
-
-        {% if high_school %}
-        <div class="fm-topbar-right">
-          <a class="fm-advance" href="{{ url_for('jhsaa_lab') }}">Manage seasons</a>
-        </div>
-        {% elif config.DESKTOP_GAME and not nav_groups %}
-        <div class="fm-topbar-right"><a href="{{ url_for('guide') }}">Game guide</a></div>
-        {% else %}
-        <form method="get" class="fm-uniform">
-          {# Carry the current page's filters across a universe switch so the
-             active league change doesn't reset what you're looking at (e.g. the
-             Analytics Bureau's Division/Class). #}
-          {% if request.args.get('div') %}<input type="hidden" name="div" value="{{ request.args.get('div') }}">{% endif %}
-          {% if request.args.get('class') %}<input type="hidden" name="class" value="{{ request.args.get('class') }}">{% endif %}
-          <label class="fm-uni-label" for="fm-uni">Universe</label>
-          <span class="bl-select-wrap">
-            <select class="bl-select" id="fm-uni" name="u" onchange="this.form.submit()">
-              {% for val, dd, g, lbl in universes %}<option value="{{ val }}"{% if val == u %} selected{% endif %}>{{ lbl }}</option>{% endfor %}
-            </select>
-          </span>
-        </form>
-
-        {% if game %}
-        {# ‼️ The corner agrees with the page under it: the JHSAA plays a year
-           AHEAD of the college calendar (its summer→spring season graduates the
-           class the college year then recruits), so High School pages show the
-           JHSAA year — 2072 in the corner over a page full of 2073 read as a
-           bug, not a calendar (owner report 2026-09). #}
-        <div class="fm-gc fm-gc-sep fm-gc-year">
-          <span class="fm-gc-stack">
-            <span class="fm-gc-k">Season {{ game.season_no }}{% if active == 'High School' %} · HS{% endif %}</span>
-            <span class="fm-gc-v">{{ game.jh_year if active == 'High School' else game.year }}</span>
-          </span>
-        </div>
-        <div class="fm-gc fm-gc-sep">
-          <span class="fm-gc-stack">
-            <span class="fm-gc-k">Week {{ game.week }}</span>
-            <span class="fm-gc-v fm-gc-phase">{{ game.phase }}</span>
-          </span>
-        </div>
-        {% if game.signed %}
-        <div class="fm-gc fm-gc-sep fm-gc-next">
-          <span class="fm-gc-stack">
-            <span class="fm-gc-k">Class signed</span>
-            <span class="fm-gc-v">{{ game.signed }}</span>
-          </span>
-        </div>
-        {% endif %}
-        {% endif %}
-
-        <div class="fm-topbar-right">
-          <form method="get" action="{{ url_for('search') }}" class="fm-search" role="search">
-            <input type="search" name="q" placeholder="Search players…" aria-label="Search players">
-          </form>
-
-          {# Settings: the colour scheme and "New league" share one menu. Both are
-             rare actions, and as separate controls they took ~260px of the row the
-             advance button needs. The scheme rows stay NAMED, not a strip of
-             unlabelled swatches — each palette has a character worth saying out
-             loud. Ten light schemes; there is deliberately no dark mode (see
-             `color-scheme: only light` in tokens/colors.css). #}
-          <details class="fm-theme">
-            <summary aria-label="Settings: color scheme and new league"><span class="cur" aria-hidden="true"></span><i class="fa-solid fa-sliders" aria-hidden="true"></i></summary>
-            <div class="fm-theme-menu">
-              <div class="fm-theme-head">Color scheme</div>
-              {% for key, label, blurb in schemes %}
-              <button type="button" class="fm-theme-row" data-theme-choice="{{ key }}" aria-pressed="false">
-                <span class="fm-theme-sw s-{{ key }}"></span>
-                <span class="fm-theme-t"><span class="n">{{ label }}</span><span class="b">{{ blurb }}</span></span>
-              </button>
-              {% endfor %}
-              <a class="fm-theme-league" href="{{ url_for('onboarding') }}"><i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i> Start a new league</a>
-            </div>
-          </details>
-
-          {# THE advance control — the only one in the app. A second button (the
-             Season Hub's, which stepped one universe alone) is what forked saves
-             into universes at different weeks; see
-             docs/AAR-universe-desync-season-hub-advance.md. Its label tracks the
-             world stage so nothing was lost by removing the duplicate. #}
-          {% if game and game.stage == 'fall_portal' %}
-          <a class="fm-advance" href="{{ url_for('fall_portal', u=u) }}" style="text-decoration:none">
-            <span class="fm-advance-label">Review fall portal</span>
-            <span aria-hidden="true"><i class="fa-solid fa-arrows-rotate"></i></span></a>
-          {% elif game and game.stage == 'jhsaa_reclass' %}
-          <a class="fm-advance" href="{{ url_for('jhsaa_reclassification', u=u) }}" style="text-decoration:none">
-            <span class="fm-advance-label">Review reclassification</span>
-            <span aria-hidden="true"><i class="fa-solid fa-arrows-rotate"></i></span></a>
-          {% elif game and game.stage == 'jhsaa_portal' %}
-          <a class="fm-advance" href="{{ url_for('jhsaa_portal', u=u) }}" style="text-decoration:none">
-            <span class="fm-advance-label">Review rising-freshman portal</span>
-            <span aria-hidden="true"><i class="fa-solid fa-arrows-rotate"></i></span></a>
-          {% else %}
-          {# Awards are their own step and /world/advance refuses to move past them,
-             so post to the awards action while they're pending or the button lies. #}
-          <form method="post" action="{{ url_for('world_awards' if game and game.awards_pending else 'world_advance', u=u) }}" data-loading='{"title":"Advancing the season…","sub":"The first advance of a new world signs every recruiting class and runs the junior circuit, which takes about a minute. Later weeks are quick.","stages":["Signing recruits…","Running the junior circuit…","Simulating the week…","Tallying results and rankings…"]}'>
-            <button class="fm-advance" type="submit">
-              <span class="fm-advance-label">{{ game.action if game else 'Advance week' }}</span>
-              <span aria-hidden="true"><i class="fa-solid fa-forward-step"></i></span></button>
-          </form>
-          {% endif %}
-        </div>
-        {% endif %}
-        </div>
-
-        <!-- Primary navigation: grouped dropdown menus, on a row of their own -->
-        <nav class="fm-topnav" aria-label="Primary">
-          {% for glabel, items in nav_groups %}
-          {% set group_active = items | selectattr('id', 'equalto', active_nav) | list | length > 0 %}
-          <div class="fm-tn-group">
-            <button class="fm-tn-btn{% if group_active %} active{% endif %}" type="button" aria-haspopup="true"{% if group_active %} aria-current="true"{% endif %}>{{ glabel }}<span class="fm-tn-caret" aria-hidden="true">▾</span></button>
-            <div class="fm-tn-menu">
-              {% for it in items %}
-              <a class="fm-tn-item{% if it.id == active_nav %} active{% endif %}" href="{{ it.href }}"{% if it.id == active_nav %} aria-current="page"{% endif %}><span class="fm-tn-ic"><i class="{{ it.icon }}" aria-hidden="true"></i></span>{{ it.label }}</a>
-              {% endfor %}
-            </div>
+        <div class="fm-bar">
+          <div class="fm-hist" role="group" aria-label="Back and forward">
+            <button type="button" id="hist-back" title="Back (Alt+Left, or Command+[ on a Mac)">Back</button>
+            <button type="button" id="hist-fwd" title="Forward (Alt+Right, or Command+] on a Mac)">Forward</button>
           </div>
-          {% endfor %}
-        </nav>
+          <a class="fm-mark" href="{{ home }}" title="{{ 'Seasons' if high_school else 'Title screen' }}"><img src="{{ url_for('static', filename='assets/logo-mark-white.svg') }}" width="30" height="30" alt="Play to Clinch, {{ 'seasons' if high_school else 'title screen' }}"></a>
+          <button type="button" class="fm-menubtn" id="fm-menubtn" aria-controls="fm-menus" aria-expanded="false">Menu</button>
+
+          <nav id="fm-menus" class="fm-menus" aria-label="Menus">
+            {% for glabel, items in nav_groups %}
+            <details class="fm-menu" name="ptc-menubar">
+              <summary{% if glabel == menu_on %} class="on"{% endif %}>{{ glabel }}</summary>
+              <div class="fm-drop">
+                {% for it in items %}{% if it.sep %}<hr>{% else %}<a href="{{ it.href }}"{% if it.id == active_nav %} class="active" aria-current="page"{% endif %}{% if it.id == 'savecopy' %} download{% endif %}>{{ it.label }}</a>{% endif %}
+                {% endfor %}
+                {% if glabel == 'Game' %}
+                {# The colour scheme is a rare choice, so it lives in the Game
+                   menu and opens in place. The rows stay NAMED: each palette
+                   has a character worth saying out loud. Ten light schemes;
+                   there is deliberately no dark mode. #}
+                <hr>
+                <details class="fm-theme">
+                  <summary>Color scheme</summary>
+                  <div class="fm-theme-menu">
+                    {% for key, label, blurb in schemes %}
+                    <button type="button" class="fm-theme-row" data-theme-choice="{{ key }}" aria-pressed="false">
+                      <span class="fm-theme-sw s-{{ key }}"></span>
+                      <span class="fm-theme-t"><span class="n">{{ label }}</span><span class="b">{{ blurb }}</span></span>
+                    </button>
+                    {% endfor %}
+                  </div>
+                </details>
+                {% endif %}
+              </div>
+            </details>
+            {% endfor %}
+          </nav>
+
+          <div class="fm-right">
+          {% if high_school %}
+            {% if request.endpoint != 'jhsaa_lab' %}<a class="fm-advance" href="{{ url_for('jhsaa_lab') }}">Manage seasons</a>{% endif %}
+          {% elif has_game %}
+            <form method="get" class="fm-uniform">
+              {# Carry the current page's filters across a division switch so
+                 the change doesn't reset what you're looking at (e.g. the
+                 Analytics Bureau's Division/Class). #}
+              {% if request.args.get('div') %}<input type="hidden" name="div" value="{{ request.args.get('div') }}">{% endif %}
+              {% if request.args.get('class') %}<input type="hidden" name="class" value="{{ request.args.get('class') }}">{% endif %}
+              <select class="fm-uni" id="fm-uni" name="u" aria-label="Division shown" title="Division shown" onchange="this.form.submit()">
+                {% for val, dd, g, lbl in universes %}<option value="{{ val }}"{% if val == u %} selected{% endif %}>{{ lbl }}</option>{% endfor %}
+              </select>
+            </form>
+
+            {% if game %}
+            {# ‼️ The corner agrees with the page under it: the JHSAA plays a year
+               AHEAD of the college calendar (its summer→spring season graduates the
+               class the college year then recruits), so High School pages show the
+               JHSAA year — 2072 in the corner over a page full of 2073 read as a
+               bug, not a calendar (owner report 2026-09). #}
+            <a class="fm-gc" href="{{ url_for('season_hub', u=u) }}" title="Season overview">
+              <span class="fm-gc-k">{{ game.jh_year if active == 'High School' else game.year }}{% if active == 'High School' %} HS{% endif %}, week {{ game.week }}</span>
+              <span class="fm-gc-v">{{ game.phase }}</span>
+            </a>
+
+            {# THE advance control — the only one in the app. A second button (the
+               Season Hub's, which stepped one universe alone) is what forked saves
+               into universes at different weeks; see
+               docs/AAR-universe-desync-season-hub-advance.md. Its label names the
+               next step. While the season HOLDS on a review, it opens that
+               review; on the review page itself it is the step that finishes it,
+               so the button never points at the page you are already on. #}
+            {% if game.stage == 'fall_portal' and request.endpoint == 'fall_portal' %}
+            <form method="post" action="{{ url_for('fall_portal_commit') }}" data-loading='{"title":"Starting the regular season…","sub":"Applying the portal moves."}'>
+              <button class="fm-advance" type="submit">Commit portal</button>
+            </form>
+            {% elif game.stage == 'fall_portal' %}
+            <a class="fm-advance" href="{{ url_for('fall_portal', u=u) }}">Review fall portal</a>
+            {% elif game.stage == 'jhsaa_reclass' %}
+            {% if request.endpoint != 'jhsaa_reclassification' %}<a class="fm-advance" href="{{ url_for('jhsaa_reclassification', u=u) }}">Review reclassification</a>{% endif %}
+            {% elif game.stage == 'jhsaa_portal' %}
+            {% if request.endpoint != 'jhsaa_portal' %}<a class="fm-advance" href="{{ url_for('jhsaa_portal', u=u) }}">Review rising-freshman portal</a>{% endif %}
+            {% else %}
+            {# Awards are their own step and /world/advance refuses to move past them,
+               so post to the awards action while they're pending or the button lies. #}
+            <form method="post" action="{{ url_for('world_awards' if game.awards_pending else 'world_advance', u=u) }}" data-loading='{"title":"Advancing the season…","sub":"The first advance of a new world signs every recruiting class and runs the junior circuit, which takes about a minute. Later weeks are quick.","stages":["Signing recruits…","Running the junior circuit…","Simulating the week…","Tallying results and rankings…"]}'>
+              {# Stay on the page you advanced from: the standings you were
+                 reading are still there, a week later. #}
+              <input type="hidden" name="back" value="1">
+              <button class="fm-advance" type="submit">{{ game.action }}</button>
+            </form>
+            {% endif %}
+            {% endif %}
+          {% endif %}
+          </div>
+        </div>
       </header>
 
-      <main class="fm-content">
+      <main class="fm-content" id="main">
         {% block content %}{% endblock %}
       </main>
     </div>
@@ -262,7 +180,7 @@ window.addEventListener('pageshow', function(e) {
       <div class="loading-title" id="loading-title">Working…</div>
       <div class="loading-stage" id="loading-stage"></div>
       <div class="loading-sub" id="loading-sub"></div>
-      <div class="loading-elapsed"><span id="loading-secs">0</span> seconds. Keep this tab open.</div>
+      <div class="loading-elapsed"><span id="loading-secs">0</span> seconds. Keep the game open.</div>
     </div>
   </div>
   <style>
@@ -347,6 +265,84 @@ window.addEventListener('pageshow', function(e) {
   })();
   </script>
 <script>
+/* Back and Forward. The desktop window has no browser buttons, so these two
+   are how you return from a team, a player or a box score. Alt+Left and
+   Alt+Right work too, and Command+[ and Command+] on a Mac. */
+(function () {
+  var back = document.getElementById('hist-back'), fwd = document.getElementById('hist-fwd');
+  if (!back) return;
+  var nav = window.navigation;
+  function refresh() {
+    if (nav && 'canGoBack' in nav) { back.disabled = !nav.canGoBack; fwd.disabled = !nav.canGoForward; }
+    else { back.disabled = history.length <= 1; }
+  }
+  back.addEventListener('click', function () { history.back(); });
+  fwd.addEventListener('click', function () { history.forward(); });
+  refresh();
+  window.addEventListener('pageshow', function (e) {
+    refresh();
+    // Returning to a page the window kept whole must not leave its waiting screen up.
+    if (e.persisted) { var o = document.getElementById('loading-overlay'); if (o) o.hidden = true; }
+  });
+  var mac = /Mac|iPhone|iPad/.test(navigator.platform || '');
+  document.addEventListener('keydown', function (e) {
+    var t = e.target, typing = /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || t.isContentEditable;
+    if (e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey && (e.key === '[' || e.key === ']')) {
+      e.preventDefault(); if (e.key === '[') history.back(); else history.forward();
+    } else if (!mac && e.altKey && !e.ctrlKey && !e.metaKey && !typing && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      e.preventDefault(); if (e.key === 'ArrowLeft') history.back(); else history.forward();
+    }
+  });
+})();
+/* The menus: one open at a time; once one is open, moving along the bar opens
+   the next; the arrow keys move through them; Escape or a click away closes.
+   In a narrow window they fold behind the Menu button. */
+(function () {
+  var nav = document.getElementById('fm-menus'), btn = document.getElementById('fm-menubtn');
+  if (!nav) return;
+  var menus = [].slice.call(nav.querySelectorAll('details.fm-menu'));
+  function closeAll(except) { menus.forEach(function (d) { if (d !== except) d.removeAttribute('open'); }); }
+  function openOne() { return menus.filter(function (d) { return d.open; })[0]; }
+  function wide() { return !btn || getComputedStyle(btn).display === 'none'; }
+  function panel(on) { nav.classList.toggle('open', on); if (btn) btn.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  menus.forEach(function (d, i) {
+    var s = d.querySelector('summary'), drop = d.querySelector('.fm-drop');
+    d.addEventListener('toggle', function () { if (d.open) closeAll(d); });
+    // Moving along the bar opens the next menu. A click that follows must not
+    // shut the menu the pointer just opened, so that one click is swallowed.
+    var byHover = false;
+    s.addEventListener('mouseenter', function () { if (wide() && openOne() && !d.open) { closeAll(d); d.setAttribute('open', ''); byHover = true; } });
+    s.addEventListener('mouseleave', function () { byHover = false; });
+    s.addEventListener('click', function (e) { if (byHover && d.open) e.preventDefault(); byHover = false; });
+    s.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        var n = menus[(i + (e.key === 'ArrowRight' ? 1 : menus.length - 1)) % menus.length], was = d.open;
+        closeAll(); if (was) n.setAttribute('open', ''); n.querySelector('summary').focus(); e.preventDefault();
+      } else if (e.key === 'ArrowDown') {
+        d.setAttribute('open', ''); var a = drop.querySelector('a'); if (a) a.focus(); e.preventDefault();
+      }
+    });
+    drop.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      var links = [].slice.call(drop.querySelectorAll(':scope > a, :scope > details > summary')), k = links.indexOf(document.activeElement);
+      if (k < 0) return;
+      links[(k + (e.key === 'ArrowDown' ? 1 : links.length - 1)) % links.length].focus(); e.preventDefault();
+    });
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.fm-menu')) closeAll();
+    if (!e.target.closest('.fm-topbar')) panel(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var d = openOne();
+    if (d) { d.removeAttribute('open'); d.querySelector('summary').focus(); }
+    else if (nav.classList.contains('open')) { panel(false); if (btn) btn.focus(); }
+  });
+  if (btn) btn.addEventListener('click', function (e) { e.stopPropagation(); panel(!nav.classList.contains('open')); });
+})();
+</script>
+<script>
 /* The scheme picker. `default` is the bare :root, so choosing it REMOVES the
    attribute rather than setting data-theme="default" — otherwise the default
    would need a block of its own that duplicates :root. */
@@ -364,7 +360,6 @@ window.addEventListener('pageshow', function(e) {
   rows.forEach(function (r) {
     r.addEventListener("click", function () {
       apply(r.dataset.themeChoice);
-      var d = r.closest("details"); if (d) d.open = false;
     });
   });
   var t = null;

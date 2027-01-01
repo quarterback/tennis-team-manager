@@ -1,75 +1,12 @@
 {% extends "base.html" %}
 {% from "_crest.html" import crest_box %}
 {% from "_pager.html" import pager %}
-{% block title %}Play to Clinch — Fall Transfer Portal{# The pro free agents follow the slate: the slate is what this phase decides
-   (owner brief 2026-12); the pros are an optional addition to it. #}
-{% if fp.pros %}
-{% set _signed = fp.pros|selectattr('signed')|list|length %}
-<div class="bl-container">
-  <div class="bl-entries"><div class="bl-entries-left">
-    <strong style="color:var(--text-primary)"><span class="pro-badge">PRO</span> Pro free agents, fall window</strong>
-  </div><span class="bl-entries-right">{{ _signed }} signed · {{ fp.pros|length - _signed }} available</span></div>
-  {% if request.args.get('signerr') %}
-  <div class="bl-note" style="font-size:15px;margin-bottom:8px;border-color:#c0392b;color:#c0392b;background:rgba(192,57,43,.06)">
-    ⚠ {{ request.args.get('signerr') }}
-  </div>{% endif %}
-  <div class="bl-tablescroll">
-    <div class="bl-table bl-dense" style="--bl-grid-cols: minmax(150px,1.5fr) 48px 60px minmax(210px,1.5fr) 34px">
-      <div class="bl-thead">
-        <span class="bl-th">PLAYER</span><span class="bl-th num">STR</span>
-        <span class="bl-th num" title="Scholarship-equivalency spent from the club's one budget">COST</span>
-        <span class="bl-th">{% if fp.pros_committed %}SIGNED WITH{% else %}SIGN WITH (any program){% endif %}</span>
-        <span class="bl-th"></span>
-      </div>
-      {% for pr in fp.pros %}
-      <div class="bl-row">
-        <span class="bl-school" style="display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden">
-          <span class="pro-badge">PRO</span>
-          <span class="player-flag" title="{{ pr.country|country_name }}">{{ pr.country|flags }}</span>
-          {% if fp.pros_committed %}<a class="bl-school" href="{{ url_for('player', pid=pr.pid, school=pr.dest_school, u=pr.dest_div ~ '-' ~ pr.gender) }}">{{ pr.name }}</a>{% else %}<a class="bl-school" href="{{ url_for('player', pid=pr.pid) }}" title="Scout this free agent">{{ pr.name }}</a>{% endif %}
-        </span>
-        <span class="bl-cell-num"><span class="bl-stat power">{{ "%.1f"|format(pr.str) }}</span></span>
-        <span class="bl-cell-num"><span class="bl-stat">{{ "%.1f"|format(pr.cost) }}</span></span>
-        {% if fp.pros_committed %}
-        <a class="bl-conf" href="{{ url_for('teams', school=pr.dest_school) }}" style="display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden">
-          {{ crest_box(pr.dest_school, pr.to_abbr, pr.to_color, 'xs') }} {{ pr.dest_school }}
-          <span style="color:var(--text-faint)">{{ pr.dest_div }}</span></a>
-        <span></span>
-        {% else %}
-        <form method="post" action="{{ url_for('fall_portal_pro_sign') }}" style="display:flex;gap:5px;align-items:center">
-          <input type="hidden" name="pid" value="{{ pr.pid }}">
-          <input type="hidden" name="page" value="{{ fp.page }}">
-          <input type="hidden" name="per" value="{{ request.args.get('per', '') }}">
-          <input type="hidden" name="q" value="{{ fp.q }}">
-          {% if pr.signed %}<span style="color:#1a8f4c;font-weight:700" title="Signed — it will apply on Commit">✓</span>{{ crest_box(pr.dest_school, pr.to_abbr, pr.to_color, 'xs') }}{% endif %}
-          <input class="bl-select" name="dest" list="fp-dests" value="{{ pr.dest_school }}"
-                 placeholder="Program"
-                 style="min-width:172px;height:24px;font-size:15px{% if pr.signed %};border-color:#1a8f4c{% endif %}">
-          <button class="bl-btn bl-btn-sm{{ ' bl-btn-primary' if not pr.signed }}" type="submit" title="Sign / change"><i class="fa-solid fa-check" aria-hidden="true"></i></button>
-        </form>
-        <span class="bl-conf">
-          {% if pr.signed %}
-          <form method="post" action="{{ url_for('fall_portal_pro_sign') }}" style="display:inline">
-            <input type="hidden" name="pid" value="{{ pr.pid }}">
-            <input type="hidden" name="dest" value="">
-            <input type="hidden" name="page" value="{{ fp.page }}">
-            <input type="hidden" name="per" value="{{ request.args.get('per', '') }}">
-            <input type="hidden" name="q" value="{{ fp.q }}">
-          <input type="hidden" name="per" value="{{ request.args.get('per', '') }}">
-          <input type="hidden" name="q" value="{{ fp.q }}">
-            <button class="bl-btn bl-btn-sm" type="submit" title="Drop this signing (back to free agent)">✕</button>
-          </form>{% endif %}
-        </span>
-        {% endif %}
-      </div>
-      {% endfor %}
-    </div>
-  </div>
-</div>
-{% endif %}
-
-{% endblock %}
+{% block title %}Play to Clinch — Fall Transfer Portal{% endblock %}
 {% block content %}
+{# The slate can be edited and committed only while the season is HELD on the
+   fall portal. The page is in the Recruiting menu all year, so outside that
+   week it is a record to read: no Add, Keep, Drop, Sign or Commit. #}
+{% set fp_open = game and game.stage == 'fall_portal' %}
 <style>.fp-cascade { color: var(--text-secondary); } .fp-cascade .bl-school { font-weight: 500; color: var(--text-secondary); }</style>
 
 <datalist id="fp-dests">
@@ -86,8 +23,11 @@
 </div></div>
 
 
+{% if not fp_open %}
+<div class="bl-container"><div class="bl-note">The fall portal is closed. It opens once a season, after the Preseason NIT, and the button at the top right takes you to it. Moves already made are listed here.</div></div>
+{% endif %}
 <div class="bl-container" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
-  <form method="post" action="{{ url_for('fall_portal_add') }}" style="display:flex;gap:6px;align-items:end">
+  {% if fp_open %}<form method="post" action="{{ url_for('fall_portal_add') }}" style="display:flex;gap:6px;align-items:end">
     <input type="hidden" name="page" value="{{ fp.page }}">
     <input type="hidden" name="per" value="{{ request.args.get('per', '') }}">
     <input type="hidden" name="q" value="{{ fp.q }}">
@@ -95,8 +35,8 @@
       <input class="bl-select" name="player" placeholder="name, name, name…" style="min-width:200px" required></label>
     <label class="bl-field"><span class="bl-field-label">To (optional)</span>
       <input class="bl-select" name="dest" list="fp-dests" placeholder="auto (best fit)" style="min-width:140px"></label>
-    <button class="bl-btn" type="submit">+ Add</button>
-  </form>
+    <button class="bl-btn" type="submit">Add</button>
+  </form>{% endif %}
   <form method="get" action="{{ url_for('fall_portal') }}" style="display:flex;gap:6px;align-items:end">
     <input type="hidden" name="per" value="{{ request.args.get('per', '') }}">
     <label class="bl-field"><span class="bl-field-label">Filter slate</span>
@@ -105,7 +45,7 @@
     {% if fp.q %}<a class="bl-btn" href="{{ url_for('fall_portal', per=request.args.get('per') or None) }}">✕</a>{% endif %}
   </form>
   <a class="bl-btn" href="{{ url_for('intel_portal_search', gender='all') }}" title="Search the placeable pool by hometown, region, class"><i class="fa-solid fa-magnifying-glass-location" aria-hidden="true"></i> Search players</a>
-  <span style="margin-left:auto;display:flex;gap:8px">
+  {% if fp_open %}<span style="margin-left:auto;display:flex;gap:8px">
     <form method="post" action="{{ url_for('fall_portal_approve') }}">
       <input type="hidden" name="action" value="approve_all"><button class="bl-btn" type="submit">Keep all</button>
     </form>
@@ -113,9 +53,9 @@
       <input type="hidden" name="action" value="reject_all"><button class="bl-btn" type="submit">Drop all</button>
     </form>
     <form method="post" action="{{ url_for('fall_portal_commit') }}">
-      <button class="bl-btn bl-btn-primary" type="submit">Commit → start regular season</button>
+      <button class="bl-btn bl-btn-primary" type="submit">Commit and start the regular season</button>
     </form>
-  </span>
+  </span>{% endif %}
 </div>
 
 {% if not fp.proposals %}
@@ -147,10 +87,10 @@
       <span class="bl-conf" style="font-variant-numeric:tabular-nums">{{ t.ita_w }}–{{ t.ita_l }}{% if t.ita_line %} · {{ t.ita_line }}{% endif %}</span>
       <a class="bl-conf" href="{{ url_for('teams', school=t.src_school) }}" style="display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;color:var(--text-muted)">
         {{ crest_box(t.src_school, t.from_abbr, t.from_color, 'xs') }} {{ t.src_school }} <span style="color:var(--text-faint)">{{ t.src_div }}</span></a>
-      <span style="color:var(--text-faint);text-align:center">→</span>
+      <span style="color:var(--text-muted);text-align:center">to</span>
       <span style="display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden">
         {{ crest_box(t.dest_school, t.to_abbr, t.to_color, 'xs') }}
-        {% if t.is_riser %}
+        {% if t.is_riser and fp_open %}
           <input type="hidden" form="fpapply" name="cur_{{ t.pid }}" value="{{ t.dest_school }}">
           <input class="bl-select fp-dest" form="fpapply" name="dest_{{ t.pid }}" list="fp-dests"
                  value="{{ t.dest_school }}" data-home="{{ t.dest_school }}"
@@ -160,7 +100,7 @@
         {% endif %}
       </span>
       <span class="bl-conf">
-        {% if t.is_riser %}
+        {% if t.is_riser and fp_open %}
         <label title="Drop this move" style="display:flex;align-items:center;gap:3px;cursor:pointer">
           <input type="checkbox" form="fpapply" class="fp-drop" name="drop_{{ t.pid }}" value="{{ t.gender }}"> ✕
         </label>
@@ -170,7 +110,7 @@
     {% endfor %}
   </div>
 </div></div>
-<div class="bl-container">
+{% if fp_open %}<div class="bl-container">
   <form id="fpapply" method="post" action="{{ url_for('fall_portal_apply') }}"
         style="display:flex;gap:10px;align-items:center;margin-top:10px">
     <input type="hidden" name="page" value="{{ fp.page }}">
@@ -200,7 +140,77 @@
       refresh();
     })();
   </script>
-</div>
+</div>{% endif %}
 <div class="bl-container">{{ pager(fp.pager, 'moves', sizes=(25, 50, 100, 200, 0)) }}</div>
+{% endif %}
+
+{# The pro free agents follow the slate: the slate is what this phase decides
+   (owner brief 2026-12); the pros are an optional addition to it. #}
+{% if fp.pros %}
+{% set _signed = fp.pros|selectattr('signed')|list|length %}
+<div class="bl-container">
+  <div class="bl-entries"><div class="bl-entries-left">
+    <strong style="color:var(--text-primary)"><span class="pro-badge">PRO</span> Pro free agents, fall window</strong>
+  </div><span class="bl-entries-right">{{ _signed }} signed · {{ fp.pros|length - _signed }} available</span></div>
+  {% if request.args.get('signerr') %}
+  <div class="bl-note" style="font-size:15px;margin-bottom:8px;border-color:#c0392b;color:#c0392b;background:rgba(192,57,43,.06)">
+    ⚠ {{ request.args.get('signerr') }}
+  </div>{% endif %}
+  <div class="bl-tablescroll">
+    <div class="bl-table bl-dense" style="--bl-grid-cols: minmax(150px,1.5fr) 48px 60px minmax(210px,1.5fr) 34px">
+      <div class="bl-thead">
+        <span class="bl-th">PLAYER</span><span class="bl-th num">STR</span>
+        <span class="bl-th num" title="Scholarship-equivalency spent from the club's one budget">COST</span>
+        <span class="bl-th">{% if fp.pros_committed or not fp_open %}SIGNED WITH{% else %}SIGN WITH (any program){% endif %}</span>
+        <span class="bl-th"></span>
+      </div>
+      {% for pr in fp.pros %}
+      <div class="bl-row">
+        <span class="bl-school" style="display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden">
+          <span class="pro-badge">PRO</span>
+          <span class="player-flag" title="{{ pr.country|country_name }}">{{ pr.country|flags }}</span>
+          {% if fp.pros_committed %}<a class="bl-school" href="{{ url_for('player', pid=pr.pid, school=pr.dest_school, u=pr.dest_div ~ '-' ~ pr.gender) }}">{{ pr.name }}</a>{% else %}<a class="bl-school" href="{{ url_for('player', pid=pr.pid) }}" title="Scout this free agent">{{ pr.name }}</a>{% endif %}
+        </span>
+        <span class="bl-cell-num"><span class="bl-stat power">{{ "%.1f"|format(pr.str) }}</span></span>
+        <span class="bl-cell-num"><span class="bl-stat">{{ "%.1f"|format(pr.cost) }}</span></span>
+        {% if fp.pros_committed %}
+        <a class="bl-conf" href="{{ url_for('teams', school=pr.dest_school) }}" style="display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden">
+          {{ crest_box(pr.dest_school, pr.to_abbr, pr.to_color, 'xs') }} {{ pr.dest_school }}
+          <span style="color:var(--text-faint)">{{ pr.dest_div }}</span></a>
+        <span></span>
+        {% elif not fp_open %}
+        <span class="bl-conf">{% if pr.signed %}{{ pr.dest_school }}{% else %}Unsigned{% endif %}</span>
+        <span></span>
+        {% else %}
+        <form method="post" action="{{ url_for('fall_portal_pro_sign') }}" style="display:flex;gap:5px;align-items:center">
+          <input type="hidden" name="pid" value="{{ pr.pid }}">
+          <input type="hidden" name="page" value="{{ fp.page }}">
+          <input type="hidden" name="per" value="{{ request.args.get('per', '') }}">
+          <input type="hidden" name="q" value="{{ fp.q }}">
+          {% if pr.signed %}<span style="color:#1a8f4c;font-weight:700" title="Signed — it will apply on Commit">✓</span>{{ crest_box(pr.dest_school, pr.to_abbr, pr.to_color, 'xs') }}{% endif %}
+          <input class="bl-select" name="dest" list="fp-dests" value="{{ pr.dest_school }}"
+                 placeholder="Program"
+                 style="min-width:172px;height:24px;font-size:15px{% if pr.signed %};border-color:#1a8f4c{% endif %}">
+          <button class="bl-btn bl-btn-sm{{ ' bl-btn-primary' if not pr.signed }}" type="submit">{{ "Change" if pr.signed else "Sign" }}</button>
+        </form>
+        <span class="bl-conf">
+          {% if pr.signed %}
+          <form method="post" action="{{ url_for('fall_portal_pro_sign') }}" style="display:inline">
+            <input type="hidden" name="pid" value="{{ pr.pid }}">
+            <input type="hidden" name="dest" value="">
+            <input type="hidden" name="page" value="{{ fp.page }}">
+            <input type="hidden" name="per" value="{{ request.args.get('per', '') }}">
+            <input type="hidden" name="q" value="{{ fp.q }}">
+          <input type="hidden" name="per" value="{{ request.args.get('per', '') }}">
+          <input type="hidden" name="q" value="{{ fp.q }}">
+            <button class="bl-btn bl-btn-sm" type="submit" title="Drop this signing (back to free agent)">✕</button>
+          </form>{% endif %}
+        </span>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
 {% endif %}
 {% endblock %}
