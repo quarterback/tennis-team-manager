@@ -72,10 +72,13 @@ a.jh-eyebrow:hover { color: var(--brand-strong); }
 
 /* A view's own sub-rail. Quieter than the tabs above it — it selects WITHIN one
    destination, not between them. */
-.jh-subrail { display: flex; gap: 16px; padding: 6px 0 0; }
+/* A label never breaks inside itself: with eleven entries the History rail
+   squeezed every link onto two lines ("State / champions"). The rail wraps as a
+   whole instead, so each entry stays one readable name. */
+.jh-subrail { display: flex; flex-wrap: wrap; gap: 0 16px; padding: 6px 0 0; }
 .jh-subrail a {
   font-size: var(--fs-caption); font-weight: 700; text-decoration: none; color: var(--text-muted);
-  padding: 2px 0 6px; border-bottom: 2px solid transparent;
+  padding: 2px 0 6px; border-bottom: 2px solid transparent; white-space: nowrap;
 }
 .jh-subrail a:hover { color: var(--brand-strong); }
 .jh-subrail a.on { color: var(--text-primary); border-bottom: 3px solid var(--ink); padding-bottom: 5px; }
@@ -428,6 +431,12 @@ table.jh-alum { min-width: 980px; }
 
 /* ---- Program directory (/jhsaa/schools) ---- */
 .jh-dirbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; }
+.jh-dirpick { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-body-s); font-weight: 700; color: var(--text-secondary); }
+.jh-dirpick select {
+  height: 36px; padding: 0 8px; border-radius: 7px; font: inherit; font-weight: 600; cursor: pointer;
+  color: var(--text-primary); background: var(--surface-card); border: 1px solid var(--border-default);
+}
+.jh-dirpick select:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .jh-dirfind {
   flex: 1 1 260px; min-width: 200px; padding: 7px 11px; border-radius: 8px;
   border: 1px solid var(--border-default); background: var(--surface-card);
@@ -1577,6 +1586,7 @@ a.jh-poyrow:hover { background: var(--surface-hover); }
 .jhx-tbl tr.jhx-gh td { background: var(--surface-th); font-size: var(--fs-caption); padding-top: 6px; padding-bottom: 6px; }
 .jhx-tbl tr.jhx-gh i { font-style: normal; color: var(--text-muted); margin-left: 4px; }
 .jhx-tbl .jhx-empty { text-align: center; color: var(--text-muted); padding: 24px; }
+.jhx-tbl .jhx-more td { padding: 14px; color: var(--text-secondary); }
 .jhx-muted { color: var(--text-muted); font-size: var(--fs-caption); }
 .jhx-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); vertical-align: middle; }
 

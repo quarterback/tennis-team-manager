@@ -5057,6 +5057,18 @@ play button), with the rules of the owner's Scrumptious UI guide (`scrumptious-u
 - **An error is a screen too** (`error.html`, in the shell, with Back). Never `abort(404)`
   for "this league has not been started": send the player to the page that starts it.
 - Check at **1220 by 752** (the window) and 800 by 540 (its minimum), not 1440.
+- **A long page is split by the QUESTION, never drawn whole.** Six pages ran 12,000 to
+  50,000px and now show one part at a time, each with its own address: the coach
+  directory and a recruit's match record are fifty a page on the server; the school
+  directory shows one county, class or letter (its search box must still reach EVERY
+  program); the program explorer draws fifty rows while its filters and Select all act
+  on every match; the guide shows one chapter by the page's own `#address`. **A page
+  that builds a `Page` loops `p.items`**: Transfer targets looped the whole list beside
+  its pager. A single fifty-row table stays whole.
+- **The high school section's rows fit one line each at 1220px**: eleven tabs (Players
+  holds Mismatches, Lineup Lab and Cohorts on a sub-rail; Realism is on the Rankings
+  rail) and no sub-rail label may break inside itself. Adding a tab or a rail entry
+  means measuring the row, not assuming it fits.
 
 ## ⚠️ The title screen and the waiting pictures (`/title`, `static/photos/`)
 The desktop game opens on `/title` (picture, name, Continue / New game / Save a

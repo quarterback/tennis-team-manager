@@ -71,8 +71,31 @@ def test_the_bar_has_back_and_forward_and_no_arrows():
     assert not re.search(r"[\u2190-\u21ff\u25b2-\u25c5\u203a\u00bb]|fa-arrow|fa-forward|fa-bars|fa-chevron|fa-caret", bar)
 
 
-def test_an_unknown_page_keeps_the_bar(client):
+def test_an_unknown_page_keeps_the_bar(client, monkeypatch):
+    # With no league there is nothing to warm, so the page itself answers (a
+    # cold league from another test module would answer with the loader).
+    from app.web import server
+    monkeypatch.setattr(server.wd, "exists", lambda *a, **k: False)
     resp = client.get("/no-such-page")
     assert resp.status_code == 404
     html = resp.get_data(as_text=True)
     assert 'id="hist-back"' in html and "This page is not in the game" in html
+
+
+def test_a_paged_table_draws_its_page_not_the_whole_list():
+    """Transfer targets built a pager and looped every target beside it, so the
+    page ran 34,000px with "Showing 1-50" printed under 600 rows."""
+    page = (TEMPLATES / "intel_my_targets.html").read_text(encoding="utf-8")
+    assert "{% for t in p.items %}" in page and "in tg.targets %}" not in page
+
+
+def test_the_high_school_tab_row_stays_at_eleven():
+    """Fifteen tabs wrapped to a second line in the 1220px desktop window. The
+    four player pages share one tab and a sub-rail; Realism is on the Rankings
+    rail. A twelfth tab needs the row measured again, not added."""
+    head = (TEMPLATES / "_jhsaa.html").read_text(encoding="utf-8")
+    tabs = head[head.index('<div class="jh-tabs">'):head.index("{# The championship's views.")]
+    tabs = re.sub(r"{#.*?#}", "", tabs, flags=re.S)
+    assert tabs.count("<a class=") == 11
+    for label in (">Mismatches</a>", ">Lineup Lab</a>", ">Cohorts</a>", ">Scoreline realism</a>"):
+        assert label not in tabs and label in head          # moved to a sub-rail, not dropped

@@ -188,6 +188,42 @@ place in a menu and are left out.
 | `/search`, `/editor`, `/dual`, `/dual/run`, `/bracket`, `/clinch/`, `/clinch/manage`, `/research/export` | Tools |
 | `/jhsaa-lab` | The high school game's Seasons entry |
 
+## Pages that show one part at a time
+
+Six pages held several pages' worth. Each now shows one part, with the
+switch in the same place every time, and every view has its own address so
+Back returns to it. Heights are at the desktop window, 1220 by 752.
+
+| Page | What was wrong | Now | Before | After |
+| --- | --- | --- | --- | --- |
+| High school coaches | One table of every program, filtered in the browser | Fifty a page; search, tier and class narrow it on the server, and the search reaches every program | 50,023 px | 3,041 px |
+| High school schools | Every county, class or letter stacked down the page | One county, class or letter at a time from a list. The search box still finds any program in the association. In the class grouping the class row at the top is the switch. "All programs" is the last choice in the list | 40,447 px | 2,453 px |
+| Transfer targets | It had a pager and printed every row anyway | The pager's fifty rows | 33,954 px | 3,066 px |
+| High school programs | The explorer drew all 1,002 rows before any filter | Draws fifty, with Show 50 more and Show all. Filters, sort, grouping and Select all still act on every match | 33,775 px | 2,378 px |
+| Guide | 26 chapters on one page, in a window with no find-on-page | The contents list, then one chapter, then Previous and Next. Links into the guide land on their heading. "The whole guide on one page" is the last entry | 20,354 px | 2,762 px |
+| A recruit | Recruitment, junior results and the whole match record stacked | Three views: Recruitment, Junior results, Match record (fifty a page) | 12,165 px | 3,133 to 3,993 px |
+
+A page that is one table of fifty rows (Rankings, the recruiting board,
+staff search, the Analytics lists) runs about 3,000 px and was left whole.
+It answers one question, and cutting it would break the comparison.
+
+## The high school section's own rows
+
+The section keeps its own rows under the bar: the class row, the tabs, and a
+sub-rail for a tab that has several views. At the desktop window the tabs
+wrapped to a second line, and the History sub-rail broke every label in two.
+
+| Row | Before | Now |
+| --- | --- | --- |
+| Tabs | 15, on two lines | 11, on one line, ending at 910 px of 1,180 |
+| Players, Mismatches, Lineup Lab, Cohorts | Four tabs | One Players tab with a sub-rail: All players, Mismatches, Lineup Lab, Cohorts |
+| Realism | A tab | On the Rankings sub-rail as Scoreline realism, beside Flight efficiency |
+| History sub-rail | 11 entries, each label on two lines | One line. Three labels are shorter: Alumni, Repeat champions, Retired |
+| History tab on Program wins and Career wins | Not marked | Marked |
+
+A sub-rail label no longer breaks inside itself at any width. Under 1,180 px
+of room the rail wraps as a whole.
+
 ## How you move
 
 - Back returns to the actual previous page, with its filters, sort and page
@@ -244,6 +280,11 @@ ran on the season overview and the fall portal at 31 widths from 320 to
 1,600: no sideways scroll, no arrows, no small targets in the bar, no
 contrast failures in the bar.
 
+The six split pages were opened in every view and measured; the directory's
+switch, its search across every program, the class row, the guide's chapter
+links and Back, and the explorer's Show more and Select all were driven in a
+browser. The checker found no sideways scroll on four of them at 25 widths.
+
 Not checked: the packaged window itself on a Mac or on Windows. A year
 rollover, the awards step and the cups were not played through. The high
 school game was opened on an empty save only.
@@ -258,18 +299,19 @@ school game was opened on an empty save only.
    if you want the old landing back.
 3. **Commit from the bar.** On the fall portal the bar's button commits the
    slate in one click, the same as the page's own button.
-4. **The long pages.** They were counted, not split. At 1220 px: High school
-   coaches 50,023 px, High school schools 40,447, Transfer targets 33,954,
-   High school programs 33,775, the Guide 20,354, a recruit 12,165. In
-   Viperball the split came after the bar was settled.
-5. **The high school section rail** has fifteen entries and wraps to two
-   rows at the desktop window's width. It was left alone.
-6. **The preseason portal after week 0** can still be edited and committed
+4. **The preseason portal after week 0** can still be edited and committed
    if it never was. Its moves are plain roster moves, the same as the
    editor's, so it was left as it is.
-7. **The Clinch Report** is a separate site with no bar. Its only way back
+5. **The Clinch Report** is a separate site with no bar. Its only way back
    is its own Rebuild link.
-8. **The checker's findings in the pages**, left alone: text fields on the
+6. **The checker's findings in the pages**, left alone: text fields on the
    fall portal have edges at 1.6 to 1 against the page (3 to 1 is the mark),
    one team crest has white on gold at 3.8 to 1, and every other page still
    draws a small triangle on its drop-down lists.
+7. **Where Realism sits.** It is an engine check more than a ranking. It is
+   on the Rankings sub-rail because that rail already holds the other
+   result-against-expectation page. Say if it belongs under Programs.
+8. **Three shorter History labels** (Alumni, Repeat champions, Retired) are
+   what keep that rail on one line. The alternative is two lines.
+9. **The class row on pages it does not affect** (Coaches no longer shows
+   it). Other class-blind pages still carry it as the section's memory.

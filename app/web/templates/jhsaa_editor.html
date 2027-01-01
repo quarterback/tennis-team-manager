@@ -74,7 +74,7 @@
   <div class="tbl-scroll">
     <table class="bl-tbl jhx-tbl" id="jhx-tbl">
       <thead><tr>
-        <th class="jhx-ck"><input type="checkbox" id="jhx-all" aria-label="Select every program shown" title="Select every program shown"></th>
+        <th class="jhx-ck"><input type="checkbox" id="jhx-all" aria-label="Select every program that matches the filters" title="Select every program that matches the filters"></th>
         <th data-sort="name" class="jhx-sort">School</th>
         <th data-sort="classification" class="jhx-sort" style="width:90px">Class</th>
         <th data-sort="archetype" class="jhx-sort" style="width:160px">Archetype</th>
@@ -260,19 +260,33 @@
       '<td>' + (r.plays_up ? 'yes — ' + esc(r.competes) : '<span class="jhx-muted">—</span>') + '</td></tr>';
   }
   var shown = [];
+  // ‼️ FIFTY ROWS DRAWN AT A TIME (owner brief 2027-01). The table is still ONE
+  // table sliced by the filters, and the filters, the sort, the grouping and
+  // "select every program" all act on EVERY match, drawn or not. Only the
+  // drawing stops: unsliced it was 860 rows, 33,000px in the desktop window.
+  // A change to the slice starts again from the top.
+  var STEP = 50, lim = STEP, lastSlice = '';
   function render() {
     shown = ROWS.filter(match).sort(cmp);
-    var html = '';
+    var slice = JSON.stringify([S.f, S.q, S.group, S.sort, S.dir, S.only]);
+    if (slice !== lastSlice) { lim = STEP; lastSlice = slice; }
+    var html = '', drawn = 0;
     if (S.group) {
       var groups = {};
       shown.forEach(function (r) { var k = groupKey(r); (groups[k] = groups[k] || []).push(r); });
       Object.keys(groups).sort(groupSort).forEach(function (k) {
+        if (drawn >= lim) return;
         var rows = groups[k], allOn = rows.every(function (r) { return SEL.has(r.name); });
         html += '<tr class="jhx-gh"><td class="jhx-ck"><input type="checkbox" aria-label="Select group ' + esc(k) + '" data-gck="' + esc(k) + '"' + (allOn ? ' checked' : '') + '></td>' +
           '<td colspan="6"><b>' + esc(groupLabel(k)) + '</b> <i>' + rows.length + '</i></td></tr>';
-        rows.forEach(function (r) { html += rowHtml(r); });
+        rows.forEach(function (r) { if (drawn < lim) { html += rowHtml(r); drawn++; } });
       });
-    } else shown.forEach(function (r) { html += rowHtml(r); });
+    } else shown.forEach(function (r) { if (drawn < lim) { html += rowHtml(r); drawn++; } });
+    if (drawn < shown.length) {
+      html += '<tr class="jhx-more"><td colspan="7">Showing ' + drawn + ' of ' + shown.length + ' programs. ' +
+        '<button type="button" class="bl-pill" data-more="step">Show ' + Math.min(STEP, shown.length - drawn) + ' more</button> ' +
+        '<button type="button" class="bl-pill" data-more="all">Show all ' + shown.length + '</button></td></tr>';
+    }
     body.innerHTML = html || '<tr><td colspan="7" class="jhx-empty">No programs match these filters.</td></tr>';
     $('jhx-n').textContent = shown.length;
     $('jhx-all').checked = shown.length > 0 && shown.every(function (r) { return SEL.has(r.name); });
@@ -311,6 +325,8 @@
     $('jhx-all').checked = shown.length > 0 && shown.every(function (r) { return SEL.has(r.name); });
   }
   body.addEventListener('click', function (e) {
+    var more = e.target.closest('[data-more]');
+    if (more) { lim = more.dataset.more === 'all' ? Infinity : lim + STEP; render(); return; }
     var a = e.target.closest('[data-open]');
     if (a) { e.preventDefault(); openPanel(a.dataset.open); }
   });

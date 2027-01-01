@@ -74,7 +74,8 @@
       <span class="bl-th" title="Where they'd slot in YOUR lineup by current ability">FITS AS</span>
       <span class="bl-th" title="Who on your roster they'd leapfrog">UPGRADE OVER</span>
     </div>
-    {% for t in tg.targets %}
+    {# One page of rows: this looped every target beside a pager, 34,000px tall. #}
+    {% for t in p.items %}
     <div class="bl-row">
       <span class="bl-rank">{{ p.start + loop.index0 }}</span>
       <span class="bl-school" style="gap:6px">

@@ -2968,7 +2968,9 @@ def create_app(boot_warm: bool = True) -> Flask:
                                 salt=wd.active_salt())
             except Exception:
                 hs = []
-        return render_template("recruit.html", active="Recruiting", p=p, view=view, hs=hs,
+        # The junior match record is its own view, fifty matches a page.
+        mp = paginate(getattr(p, "junior_matches", None) or [], request.args.get("page", 1))
+        return render_template("recruit.html", active="Recruiting", p=p, view=view, hs=hs, mp=mp,
                                gender=gender, grad_year=grad_year, u=u, uni_label=label)
 
     # ---- JHSAA: state → classification → district → school → player -----------
@@ -3046,7 +3048,11 @@ def create_app(boot_warm: bool = True) -> Flask:
                 # `page` is a position in a list the change is about to re-make, and
                 # `gender` is those directories' OWN gender filter — kept, it would
                 # silently outrank the gender the reader just picked up here.
-                if not (k == "page" or (k == "gender" and "g" in change))}
+                if not (k == "page" or (k == "gender" and "g" in change)
+                        # The program directory's class grouping shows the class the
+                        # rail names, so a class picked there replaces "all".
+                        or (k == "sec" and "group" in change
+                            and request.args.get("mode") == "class"))}
         for k in _JH_PATH_ARGS.get(ep, ()):
             v = (request.view_args or {}).get(k)
             if v is not None:
@@ -4499,7 +4505,26 @@ def create_app(boot_warm: bool = True) -> Flask:
         sy = wd.jhsaa_season_year(w)
         jc.ensure_seated(w["id"], sy, wd.active_salt(DEFAULT_SEED))
         rows = jc.directory(w["id"], g)
-        return render_template("jhsaa_coaches.html", active="High School", rows=rows,
+        # One page of the directory at a time (owner brief 2027-01): the whole
+        # association was one 875-row table, 50,000px tall in the desktop
+        # window. Search, tier and class narrow it HERE, so a search still
+        # reaches every program, and each view has its own address for Back.
+        total = len(rows)
+        q = (request.args.get("q", "") or "").strip().lower()
+        tier = request.args.get("tier", "")
+        cls = request.args.get("cls", "")
+        if q:
+            terms = q.split()
+            rows = [r for r in rows
+                    if all(t in f"{r['school']} {r['head'].name}".lower() for t in terms)]
+        if tier:
+            rows = [r for r in rows if r["head"].tier == tier]
+        if cls:
+            rows = [r for r in rows if r["group"] == cls]
+        pg = paginate(rows, request.args.get("page", 1))
+        return render_template("jhsaa_coaches.html", active="High School", rows=pg.items,
+                               p=pg, total=total, q=request.args.get("q", "") or "",
+                               tier=tier, cls=cls,
                                view=jhsaa_scope_view(DEFAULT_SEED, g, group, year),
                                gender=gender, u=u, uni_label=label,
                                tiers=[b[0] for b in jc.BANDS],

@@ -72,6 +72,43 @@ the drawn triangle on the division picker and a date link under 24 px tall.
   `test_there_is_exactly_one_advance_route` predates the high school game's
   `/jhsaa-lab/advance` and was left alone.
 
+## Second pass: the long pages and the high school rows
+
+Ron asked for two of the open items: split the long pages, and stop the high
+school section's tabs wrapping.
+
+Two of the six long pages were faults, not designs. Transfer targets built a
+pager and then looped every target beside it. The History sub-rail had no
+rule against a label breaking, so eleven entries squeezed onto one line by
+splitting each name in two. The rest were whole lists drawn at once.
+
+| Page | Before | After |
+| --- | --- | --- |
+| High school coaches | 50,023 px | 3,041 px |
+| High school schools | 40,447 px | 2,453 px |
+| Transfer targets | 33,954 px | 3,066 px |
+| High school programs | 33,775 px | 2,378 px |
+| Guide | 20,354 px | 2,762 px |
+| A recruit | 12,165 px | 3,133 px |
+
+The rule held from Viperball: split by the question, not the height. The
+directory shows one county at a time because "which programs are in this
+county" is the question; its search still reaches all of them. The explorer
+stays one table, since slicing it is the point, and only stops drawing after
+fifty rows. A fifty-row table was left whole.
+
+The high school tabs went from fifteen on two lines to eleven on one by
+filing four player pages under one Players tab and moving Realism onto the
+Rankings rail.
+
+What went wrong: the coach directory's test pinned the old markup (a
+`data-q` on every row) and had to be rewritten to what it was protecting,
+every head coach being reachable. My own error-page test passed alone and
+failed after another module left a cold league behind; it now runs with no
+league. One older test, `test_every_classification_has_its_own_class_colour`,
+fails with and without this work: the per-class colour rules it asserts were
+removed from the stylesheet earlier.
+
 ## Not checked
 
 The packaged window on a Mac or on Windows; every check ran in a browser at

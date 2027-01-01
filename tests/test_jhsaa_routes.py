@@ -107,7 +107,14 @@ def test_the_coaches_live_under_programs_and_show_without_a_season(client):
     r = client.get("/jhsaa/coaches?g=girls")
     assert r.status_code == 200
     html = r.get_data(as_text=True)
-    assert html.count("data-q=") > 100                      # every program's head
+    # Every program's head is in the directory: fifty a page, with the whole
+    # sport counted, and the search reaches a program that is not on page one.
+    assert html.count("/jhsaa/coach/") >= 100               # two links a row, fifty rows
+    total = int(re.search(r'class="v">(\d+)</span><span class="k">Programs', html).group(1))
+    assert total > 100 and f"of {total} head coaches" in html
+    last = jh.load_schools("girls")[-1]
+    found = client.get("/jhsaa/coaches", query_string={"g": "girls", "q": last.name})
+    assert f">{last.name}</a>" in found.get_data(as_text=True)
     for label in ("Programs", "Talent tiers", "Coaches", "Carousel"):
         assert f">{label}</a>" in html                      # the Programs submenu
     s = jh.load_schools("girls")[0]

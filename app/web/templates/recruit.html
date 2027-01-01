@@ -1,11 +1,15 @@
 {% extends "base.html" %}
 {% from "_crest.html" import crest_box %}
 {% from "_stars.html" import stars %}
+{% from "_pager.html" import pager %}
 {% block title %}Play to Clinch — {{ p.name }}{% endblock %}
 {% block content %}
 {% set parts = p.name.split() %}
 {% set initials = (parts[0][0] ~ parts[-1][0])|upper %}
 {% set rec = view.recruiting %}
+{% set has_juniors = (p.junior_results or p.junior_doubles_results or (p|profile_badges)) %}
+{% set want = request.args.get('tab', 'recruit') %}
+{% set tab = want if (want == 'juniors' and has_juniors) or (want == 'matches' and p.junior_matches) else 'recruit' %}
 {% set scls = 's5' if p.recruit_stars>=5 else 's4' if p.recruit_stars==4 else 's3' if p.recruit_stars==3 else 's2' if p.recruit_stars==2 else 's1' if p.recruit_stars==1 else 'snr' %}
 {% set reg_key = "INT'L" if not p.domestic else (p.region|state_abbrev if p.region|state_abbrev else 'STATE') %}
 
@@ -132,10 +136,22 @@
 </div>
 {% endif %}
 
+{# ‼️ ONE VIEW AT A TIME (owner brief 2027-01). This page stacked the
+   recruitment, two tables of junior results and the whole junior match record:
+   12,000px in the desktop window. Each is its own view with its own address,
+   so Back returns to the one you were on. The switch sits in the same place
+   on all three. #}
+{% if has_juniors or p.junior_matches %}
+<div class="bl-container"><nav class="bl-seasontabs" aria-label="Sections of this recruit's page">
+  <a class="{{ 'on' if tab == 'recruit' }}"{% if tab == 'recruit' %} aria-current="page"{% endif %} href="{{ url_for('recruit', pid=p.pid, u=u, grad_year=request.args.get('grad_year')) }}">Recruitment</a>
+  {% if has_juniors %}<a class="{{ 'on' if tab == 'juniors' }}"{% if tab == 'juniors' %} aria-current="page"{% endif %} href="{{ url_for('recruit', pid=p.pid, u=u, grad_year=request.args.get('grad_year'), tab='juniors') }}">Junior results</a>{% endif %}
+  {% if p.junior_matches %}<a class="{{ 'on' if tab == 'matches' }}"{% if tab == 'matches' %} aria-current="page"{% endif %} href="{{ url_for('recruit', pid=p.pid, u=u, grad_year=request.args.get('grad_year'), tab='matches') }}">Match record ({{ p.junior_matches|length }})</a>{% endif %}
+</nav></div>
+{% endif %}
 <div class="bl-board">
-  <div class="bl-board-grid">
+  <div class="bl-board-grid"{% if tab != 'recruit' %} style="grid-template-columns:1fr"{% endif %}>
     <div style="display:flex;flex-direction:column;gap:16px">
-      {% if p.jhsaa %}
+      {% if p.jhsaa and tab == 'recruit' %}
       <div class="bl-panel"><div class="bl-panel-head"><span class="bl-panel-title">High school</span></div>
         <div class="bl-panel-body">
           <div style="display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--border)">
@@ -160,7 +176,7 @@
         </div>
       </div>
       {% endif %}
-      {% if rec.offers %}
+      {% if rec.offers and tab == 'recruit' %}
       <div class="bl-panel"><div class="bl-panel-head"><span class="bl-panel-title">College list</span></div>
         <div class="bl-tablescroll">
           <div class="bl-table" style="--bl-grid-cols: minmax(120px,1fr) 48px 64px 78px 84px 148px 76px">
@@ -189,7 +205,7 @@
       </div>
       {% endif %}
 
-      {% if rec.dreamsheet %}
+      {% if rec.dreamsheet and tab == 'recruit' %}
       <div class="bl-panel"><div class="bl-panel-head"><span class="bl-panel-title">Dreamsheet</span></div>
         <div class="bl-panel-body" style="display:flex;flex-wrap:wrap;gap:8px">
           {% for d in rec.dreamsheet %}
@@ -201,7 +217,7 @@
       {% endif %}
 
       {% set badges = p|profile_badges %}
-      {% if badges %}
+      {% if badges and tab == 'juniors' %}
       <div class="bl-panel"><div class="bl-panel-head"><span class="bl-panel-title">Junior badges</span></div>
         <div class="bl-panel-body" style="display:flex;flex-wrap:wrap;gap:7px">
           {% for sh in badges %}
@@ -211,7 +227,7 @@
       </div>
       {% endif %}
 
-      {% if p.junior_results %}
+      {% if p.junior_results and tab == 'juniors' %}
       <div class="bl-panel"><div class="bl-panel-head"><span class="bl-panel-title">Junior results</span></div>
         <div class="bl-tablescroll">
           <div class="bl-table" style="--bl-grid-cols: 84px minmax(140px,1fr) 96px 110px">
@@ -232,7 +248,7 @@
       </div>
       {% endif %}
 
-      {% if p.junior_doubles_results %}
+      {% if p.junior_doubles_results and tab == 'juniors' %}
       <div class="bl-panel"><div class="bl-panel-head"><span class="bl-panel-title">Junior doubles</span></div>
         <div class="bl-tablescroll">
           <div class="bl-table" style="--bl-grid-cols: 84px minmax(140px,1fr) 96px minmax(120px,1fr) 110px">
@@ -254,7 +270,7 @@
       </div>
       {% endif %}
 
-      {% if p.junior_matches %}
+      {% if p.junior_matches and tab == 'matches' %}
       <div class="bl-panel"><div class="bl-panel-head"><span class="bl-panel-title">Junior match record</span></div>
         <div class="bl-tablescroll">
           <div class="bl-table" style="--bl-grid-cols: 76px minmax(120px,1fr) 40px minmax(120px,1fr) 96px">
@@ -262,7 +278,7 @@
               <span class="bl-th">DATE</span><span class="bl-th">TOURNAMENT</span>
               <span class="bl-th">W/L</span><span class="bl-th">OPPONENT</span><span class="bl-th">SCORE</span>
             </div>
-            {% for m in p.junior_matches %}
+            {% for m in mp.items %}
             <div class="bl-row">
               <span style="color:var(--text-muted)">{{ m.date }}</span>
               <span>{{ m.tournament }} <span style="color:var(--text-muted);font-size:14px">{{ m.round }}</span></span>
@@ -273,11 +289,13 @@
             {% endfor %}
           </div>
         </div>
+        <div style="padding:0 14px 10px">{{ pager(mp, 'matches') }}</div>
       </div>
       {% endif %}
 
     </div>
 
+    {% if tab == 'recruit' %}
     <div style="display:flex;flex-direction:column;gap:16px">
       {% if view.sat %}
       <div class="bl-panel"><div class="bl-panel-head"><span class="bl-panel-title">Academics</span></div>
@@ -336,6 +354,7 @@
       </div>
       {% endif %}
     </div>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

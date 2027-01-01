@@ -18,18 +18,41 @@
     <span class="jh-seg">
       {% for m in view.modes %}
       <a class="{{ 'on' if view.mode == m.key }}"
-         href="{{ url_for('jhsaa_schools', u=u, g=view.gender, mode=m.key) }}">{{ m.label }}</a>
+         href="{{ url_for('jhsaa_schools', u=u, g=view.gender, mode=m.key, group=view.scope.group) }}">{{ m.label }}</a>
       {% endfor %}
     </span>
+    {# ‼️ ONE GROUP ON SCREEN AT A TIME (owner brief 2027-01). Every county, class
+       or letter stacked down one page was 40,000px in the desktop window. The
+       switch picks one; each choice has its own address, so Back returns to
+       it. The filter box still searches EVERY program, whatever group is
+       showing: it is the thing that replaced ctrl-F and must keep reaching
+       the whole association. #}
+    {% set keys = view.sections|map(attribute='key')|list %}
+    {% set want = request.args.get('sec', '') %}
+    {# In the class grouping the class row above IS the switch, so the group
+       shown follows `group` and only "all" rides in `sec`. #}
+    {% if view.mode == 'class' %}
+      {% set sel = 'all' if want == 'all' else (view.scope.group if view.scope.group in keys else (keys[0] if keys else 'all')) %}
+    {% else %}
+      {% set sel = want if (want in keys or want == 'all') else (keys[0] if keys else 'all') %}
+    {% endif %}
+    {% set noun = {'county': 'County', 'class': 'Class', 'az': 'Letter'}[view.mode] %}
+    <label class="jh-dirpick"><span>{{ noun }}</span>
+      <select id="jh-dirsec" aria-label="{{ noun }} shown" onchange="location.href=this.value">
+        {% for sec in view.sections %}
+        <option value="{% if view.mode == 'class' %}{{ url_for('jhsaa_schools', u=u, g=view.gender, mode=view.mode, group=sec.key) }}{% else %}{{ url_for('jhsaa_schools', u=u, g=view.gender, mode=view.mode, sec=sec.key) }}{% endif %}"{% if sec.key == sel %} selected{% endif %}>{{ sec.key }} ({{ sec.n }})</option>
+        {% endfor %}
+        <option value="{{ url_for('jhsaa_schools', u=u, g=view.gender, mode=view.mode, sec='all') }}"{% if sel == 'all' %} selected{% endif %}>All {{ view.total }} programs</option>
+      </select></label>
     <input class="jh-dirfind" id="jh-dirfind" type="search" autocomplete="off"
-           placeholder="Filter by school, town, county or league…"
-           aria-label="Filter programs">
-    <span class="jh-dircount" id="jh-dircount">{{ view.total }} programs</span>
+           placeholder="Search every school, town, county or league"
+           aria-label="Search every program">
+    <span class="jh-dircount" id="jh-dircount"></span>
   </div>
 
-  <div id="jh-dir">
+  <div id="jh-dir" data-sel="{{ sel }}" data-total="{{ view.total }}">
     {% for sec in view.sections %}
-    <div class="bl-panel jh-dirsec" data-sec>
+    <div class="bl-panel jh-dirsec" data-sec data-key="{{ sec.key }}" data-n0="{{ sec.n }}"{% if sel != 'all' and sec.key != sel %} hidden{% endif %}>
       <div class="bl-panel-head">
         <span class="bl-panel-title">{{ sec.key }}</span>
         {% if sec.meta %}<span class="bl-panel-meta">{{ sec.meta }}</span>{% endif %}
@@ -86,10 +109,11 @@
   var rows = Array.prototype.slice.call(box.querySelectorAll('.jh-dirtr'));
   var secs = Array.prototype.slice.call(box.querySelectorAll('[data-sec]'));
 
+  var sel = box.dataset.sel, total = +box.dataset.total;
   function apply() {
     // Every token must match, so "ashbury 7a" narrows instead of widening.
     var terms = find.value.toLowerCase().split(/\s+/).filter(Boolean);
-    var shown = 0;
+    var shown = 0, searching = terms.length > 0;
     rows.forEach(function (r) {
       var q = r.dataset.q, hit = terms.every(function (t) { return q.indexOf(t) >= 0; });
       r.hidden = !hit;
@@ -104,14 +128,19 @@
         sub.hidden = !k;
         n += k;
       });
-      sec.hidden = !n;
+      // Searching shows every group with a match; otherwise only the chosen one.
+      sec.hidden = searching ? !n : (sel !== 'all' && sec.dataset.key !== sel);
       var tag = sec.querySelector('[data-n]');
       if (tag) tag.textContent = n;
     });
-    count.textContent = shown + (shown === 1 ? ' program' : ' programs');
+    count.textContent = searching
+      ? shown + (shown === 1 ? ' program matches' : ' programs match') + ' in the whole association'
+      : '';
     none.hidden = shown > 0;
   }
   find.addEventListener('input', apply);
+  // A search typed before going to a school is still there on Back.
+  if (find.value) apply();
 })();
 </script>
 {% endblock %}

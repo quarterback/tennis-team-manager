@@ -53,8 +53,10 @@
       <li><a href="#glossary">24. Glossary</a></li>
       <li><a href="#appendix-a">Appendix A: Design invariants</a></li>
       <li><a href="#appendix-b">Appendix B: Engineering changelog index</a></li>
+      <li><a href="#whole-guide">The whole guide on one page</a></li>
     </ul>
   </div>
+  <span id="whole-guide"></span>
 
   <div class="bl-part"><div class="bl-part-eyebrow">Part I</div><div class="bl-part-title">Getting started</div></div>
 
@@ -648,4 +650,66 @@
   {% endfor %}
 
 </div>
+
+{# ‼️ ONE CHAPTER AT A TIME (owner brief 2027-01). The guide is 26 chapters and
+   was one 20,000px page, in a window with no find-on-page. The contents list
+   stays at the top and the chapter you pick shows under it. A chapter is
+   chosen by the page's own #address, so every existing link into the guide
+   still lands on its heading, and Back returns to the chapter you left.
+   Without the script the whole guide shows, as before. #}
+<style>
+  .bl-prose h2, .bl-prose h3 { scroll-margin-top: 72px; }
+  .bl-toc a[aria-current="true"] { color: var(--text-primary); text-decoration: underline; }
+  .bl-chapnav { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 36px; }
+</style>
+<script>
+(function () {
+  var prose = document.querySelector('.bl-prose'); if (!prose) return;
+  var chapters = [], cur = null, part = null;
+  [].slice.call(prose.children).forEach(function (el) {
+    if (el.classList.contains('bl-part')) { part = el; cur = null; return; }
+    if (el.tagName === 'H2') {
+      cur = { id: el.id, title: el.textContent.trim(), nodes: [] };
+      if (part) { cur.nodes.push(part); part = null; }
+      chapters.push(cur);
+    }
+    if (cur) cur.nodes.push(el);
+  });
+  if (!chapters.length) return;
+  var nav = document.createElement('div'); nav.className = 'bl-chapnav'; prose.appendChild(nav);
+  var links = [].slice.call(prose.querySelectorAll('.bl-toc a'));
+  function chapterOf(id) {
+    var el = id && document.getElementById(id); if (!el) return -1;
+    for (var i = 0; i < chapters.length; i++)
+      for (var k = 0; k < chapters[i].nodes.length; k++)
+        if (chapters[i].nodes[k] === el || chapters[i].nodes[k].contains(el)) return i;
+    return -1;
+  }
+  function show(i, target) {
+    var whole = i === 'all';
+    chapters.forEach(function (c, n) { c.nodes.forEach(function (el) { el.hidden = !whole && n !== i; }); });
+    links.forEach(function (a) {
+      var on = whole ? a.hash === '#whole-guide' : a.hash === '#' + chapters[i].id;
+      if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    });
+    nav.innerHTML = '';
+    if (!whole) [[i - 1, 'Previous chapter: '], [i + 1, 'Next chapter: ']].forEach(function (p) {
+      var c = chapters[p[0]]; if (!c) return;
+      var a = document.createElement('a'); a.className = 'bl-btn'; a.href = '#' + c.id;
+      a.textContent = p[1] + c.title; nav.appendChild(a);
+    });
+    if (target) target.scrollIntoView();
+  }
+  function route(first) {
+    var id = decodeURIComponent((location.hash || '').slice(1));
+    if (id === 'whole-guide') return show('all');
+    var i = chapterOf(id);
+    // No address, or one outside every chapter: open the first, at the top.
+    if (i < 0) return show(0, null);
+    show(i, document.getElementById(id));
+  }
+  window.addEventListener('hashchange', function () { route(false); });
+  route(true);
+})();
+</script>
 {% endblock %}

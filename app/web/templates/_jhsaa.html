@@ -151,7 +151,7 @@
       <a class="{{ 'on' if tab in ('state', 'bracket', 'toc') }}"
          title="State tournament, the full draw and the Tournament of Champions"
          href="{{ url_for('jhsaa_page', u=u, g=scope.gender, group=scope.group, year=scope.pin) }}">Championship</a>
-      <a class="{{ 'on' if tab in ('rankings', 'computer', 'committee', 'coefficient', 'flights') }}"
+      <a class="{{ 'on' if tab in ('rankings', 'computer', 'committee', 'coefficient', 'flights', 'realism') }}"
          href="{{ url_for('jhsaa_rankings', u=u, g=scope.gender, group=scope.group, year=scope.pin) }}">Rankings</a>
       <a class="{{ 'on' if tab == 'honors' }}" title="Player of the Year, All-State, All-District"
          href="{{ url_for('jhsaa_honors', u=u, g=scope.gender, group=scope.group, year=scope.pin) }}">Honors</a>
@@ -165,23 +165,22 @@
       {# History is TWO pages on its own sub-rail (owner, 2026-08): the champions
          grid (who won each class each season) and the title board (what a program
          has ever won). Same question from the two ends. #}
-      <a class="{{ 'on' if tab in ('history', 'titles', 'indiv_history', 'repeat_poy', 'repeat_champs', 'alumni', 'coach_records', 'retired', 'realignments') }}"
+      <a class="{{ 'on' if tab in ('history', 'titles', 'indiv_history', 'repeat_poy', 'repeat_champs', 'alumni', 'coach_records', 'retired', 'career_wins', 'program_wins', 'realignments') }}"
          href="{{ url_for('jhsaa_champions', u=u, g=scope.gender) }}">History</a>
       {# The section's own settings — archetypes and play-up. A tab, because the panels
          were on /editor and nobody could find them there. Carries no group or year:
          both properties belong to the SCHOOL and outlive any one season. #}
       <a class="{{ 'on' if tab in ('programs', 'program_tiers', 'coaches', 'carousel') }}" title="Archetypes, play-up, talent tiers and coaching staffs"
          href="{{ url_for('jhsaa_programs', u=u, g=scope.gender) }}">Programs</a>
-      <a class="{{ 'on' if tab == 'players' }}" title="Search every player by talent, potential and stars"
+      {# ‼️ ELEVEN TABS, ONE ROW (owner, 2027-01). There were fifteen, and the row
+         wrapped to a second line in the 1220px desktop window. Players,
+         Mismatches, Lineup Lab and Cohorts are four reads of one thing (the
+         association's players and where their talent sits), so they are ONE
+         tab with a sub-rail, the Championship rail's rule. Realism compares
+         this season's results with last season's and sits on the Rankings
+         rail beside Flight efficiency. #}
+      <a class="{{ 'on' if tab in ('players', 'misapplied', 'lineup_lab', 'cohorts') }}" title="Search every player, and see where talent is out of place"
          href="{{ url_for('jhsaa_players', u=u, g=scope.gender) }}">Players</a>
-      <a class="{{ 'on' if tab == 'misapplied' }}" title="Players whose talent clears a bigger classification's level"
-         href="{{ url_for('jhsaa_misapplied', u=u, g=scope.gender) }}">Mismatches</a>
-      <a class="{{ 'on' if tab == 'lineup_lab' }}" title="Assemble hypothetical squads from mismatched talent"
-         href="{{ url_for('jhsaa_lineup_lab_route', u=u, g=scope.gender) }}">Lineup Lab</a>
-      <a class="{{ 'on' if tab == 'cohorts' }}" title="Second varsity-caliber squads and the weak programs they could play for"
-         href="{{ url_for('jhsaa_cohorts', u=u, g=scope.gender) }}">Cohorts</a>
-      <a class="{{ 'on' if tab == 'realism' }}" title="This season's set scores beside last season's, with real Oregon high school tennis as a baseline"
-         href="{{ url_for('jhsaa_realism', u=u, g=scope.gender) }}">Realism</a>
     </div>
   </div>
 
@@ -220,7 +219,7 @@
      computer-ratings layer beside it, and the at-large committee the Parastate
      classes select from. A sub-rail rather than three tabs, the Championship
      rail's rule exactly. #}
-  {% if tab in ('rankings', 'computer', 'committee', 'coefficient', 'flights') %}
+  {% if tab in ('rankings', 'computer', 'committee', 'coefficient', 'flights', 'realism') %}
   <div class="jh-subrail">
     <a class="{{ 'on' if tab == 'rankings' }}"
        href="{{ url_for('jhsaa_rankings', u=u, g=scope.gender, group=scope.group, year=scope.pin) }}">TOSS rankings</a>
@@ -240,9 +239,13 @@
        every flight against what the grades predicted. #}
     <a class="{{ 'on' if tab == 'flights' }}" title="Every program's win rate at every flight, against the rate the two sides' grades predicted"
        href="{{ url_for('jhsaa_flights', u=u, g=scope.gender, group=scope.group, year=scope.pin) }}">Flight efficiency</a>
+    <a class="{{ 'on' if tab == 'realism' }}" title="This season's set scores beside last season's, with real Oregon high school tennis as a baseline"
+       href="{{ url_for('jhsaa_realism', u=u, g=scope.gender, group=scope.group) }}">Scoreline realism</a>
   </div>
   {% endif %}
 
+  {# Eleven views on one row at the 1220px desktop window: three labels are
+     short ("Alumni", "Repeat champions", "Retired") so the rail does not wrap. #}
   {% if tab in ('history', 'titles', 'indiv_history', 'repeat_poy', 'repeat_champs', 'alumni', 'coach_records', 'retired', 'career_wins', 'program_wins', 'realignments') %}
   <div class="jh-subrail">
     <a class="{{ 'on' if tab == 'history' }}"
@@ -268,23 +271,37 @@
     <a class="{{ 'on' if tab == 'repeat_poy' }}" title="Players who have won a classification POY more than once"
        href="{{ url_for('jhsaa_repeat_poy_view', u=u, g=scope.gender, group=scope.group) }}">Repeat POY</a>
     <a class="{{ 'on' if tab == 'repeat_champs' }}" title="Players with more than one individual state title"
-       href="{{ url_for('jhsaa_repeat_champions', u=u, g=scope.gender, group=scope.group) }}">Repeat State champs</a>
+       href="{{ url_for('jhsaa_repeat_champions', u=u, g=scope.gender, group=scope.group) }}">Repeat champions</a>
     {# The alumni tracker (owner, 2026-11): one graduating class and where it
        played college tennis. Carries the season, because the season IS the class. #}
     <a class="{{ 'on' if tab == 'alumni' }}" title="Where each graduating class played college tennis"
-       href="{{ url_for('jhsaa_alumni', u=u, g=scope.gender, group=scope.group, year=scope.pin) }}">College alumni</a>
+       href="{{ url_for('jhsaa_alumni', u=u, g=scope.gender, group=scope.group, year=scope.pin) }}">Alumni</a>
     {# Coach records (owner, 2026-09): most head-coach wins, multiple state titles. #}
     <a class="{{ 'on' if tab == 'coach_records' }}" title="Most head-coach dual wins, and coaches with more than one state title"
        href="{{ url_for('jhsaa_coach_records', u=u, g=scope.gender, group=scope.group) }}">Coach records</a>
     {# Programs that no longer sponsor the sport — a school and its last season,
        so its history is findable without guessing what class it played in when
        it stopped. #}
-    <a class="{{ 'on' if tab == 'retired' }}"
-       href="{{ url_for('jhsaa_retired', u=u, g=scope.gender, group=scope.group) }}">Retired programs</a>
+    <a class="{{ 'on' if tab == 'retired' }}" title="Programs that no longer sponsor the sport"
+       href="{{ url_for('jhsaa_retired', u=u, g=scope.gender, group=scope.group) }}">Retired</a>
     {# The reclassification cycles (owner spec 2026-09) — which schools moved
        class, when, and on what evidence. Class-blind like the Title Board. #}
     <a class="{{ 'on' if tab == 'realignments' }}" title="Every committed reclassification cycle"
        href="{{ url_for('jhsaa_realignments', u=u, g=scope.gender, group=scope.group) }}">Realignments</a>
+  </div>
+  {% endif %}
+  {# The PLAYERS views: the directory, and three reads of where talent is out
+     of place. #}
+  {% if tab in ('players', 'misapplied', 'lineup_lab', 'cohorts') %}
+  <div class="jh-subrail">
+    <a class="{{ 'on' if tab == 'players' }}" title="Search every player by talent, potential and stars"
+       href="{{ url_for('jhsaa_players', u=u, g=scope.gender) }}">All players</a>
+    <a class="{{ 'on' if tab == 'misapplied' }}" title="Players whose talent clears a bigger classification's level"
+       href="{{ url_for('jhsaa_misapplied', u=u, g=scope.gender) }}">Mismatches</a>
+    <a class="{{ 'on' if tab == 'lineup_lab' }}" title="Assemble hypothetical squads from mismatched talent"
+       href="{{ url_for('jhsaa_lineup_lab_route', u=u, g=scope.gender) }}">Lineup Lab</a>
+    <a class="{{ 'on' if tab == 'cohorts' }}" title="Second varsity-caliber squads and the weak programs they could play for"
+       href="{{ url_for('jhsaa_cohorts', u=u, g=scope.gender) }}">Cohorts</a>
   </div>
   {% endif %}
   {# The PROGRAMS area's submenu (owner, 2026-09): the program explorer, the tier
